@@ -1,0 +1,91 @@
+# =====================================================================
+#  WiFi-Based Contactless Heartbeat Monitor  —  system configuration
+#  (simulated ESP32 CSI sensing, real processing / MQTT / dashboard)
+# =====================================================================
+
+room_id: room1
+
+# ---------------------------------------------------------------------
+# Sensing layer: virtual ESP32 transmitter + CSI receiver
+# ---------------------------------------------------------------------
+sensing:
+  sample_rate_hz: 100          # packets per second sent by the ESP32 Tx
+  carrier_freq_ghz: 2.437      # WiFi channel 6
+  subcarrier_spacing_khz: 312.5
+  n_subcarriers: 52            # HT20 LLTF data/pilot subcarriers (-26..-1, 1..26)
+  snr_db: 25                   # receiver SNR of the CSI amplitude (ESP32, ~2 m LOS)
+  person_distance_m: 2.0       # distance of the person from the Tx/Rx link
+  outlier_prob: 0.002          # probability of an impulsive CSI outlier
+  packet_loss_prob: 0.01       # dropped packets (receiver repeats last CSI)
+  agc_jitter: 0.004            # per-packet automatic-gain-control jitter
+  quantize_int8: true          # ESP32 reports CSI as int8 (imag, real) pairs
+  env_seed: 7                  # random room geometry (multipath)
+  batch_seconds: 1.0           # CSI is forwarded to the gateway in 1 s batches
+
+# ---------------------------------------------------------------------
+# Processing layer: edge gateway (Raspberry Pi / PC)
+# ---------------------------------------------------------------------
+processing:
+  window_s: 20                 # analysis window
+  step_s: 1.0                  # a new estimate every second
+  use_phase: false             # also use sanitised CSI phase streams (experimental)
+  hampel_window: 15
+  hampel_sigmas: 3.0
+  savgol_window: 21
+  savgol_order: 3
+  decimate_factor: 5           # 100 Hz -> 20 Hz after denoising
+  top_k_streams: 10            # adaptive subcarrier selection (variance + PCA)
+  br_band_hz: [0.1, 0.5]       # 6 - 30 breaths/min
+  hr_band_hz: [0.7, 2.5]       # 42 - 150 BPM (widened from 0.8-2.0 so that
+                               # bradycardia / tachycardia can be measured)
+  motion_gating: true
+  motion_threshold: 3.5        # x quiet-baseline CSI rate of change (0.5-8 Hz)
+  multi_person_ratio: 0.22     # 2nd (non-harmonic) breathing peak / 1st peak
+  multi_person_persist: 8      # ... for this many consecutive windows
+  breathing_snr_threshold: 30  # breathing-band SNR needed to say "breathing"
+  presence_confirm: 5          # windows of breathing before a person is 'present'
+  apnea_window_s: 10           # breathing pause this long -> APNEA
+  presence_timeout_s: 60       # no breathing for this long -> NO_PERSON
+  hr_fusion: pca               # pca | average  (fusion of the selected streams)
+  hr_tracking: 0.7             # exponential averaging of successive heart spectra
+  smoothing: 3                 # median of last N estimates
+
+# ---------------------------------------------------------------------
+# Communication layer: MQTT
+# ---------------------------------------------------------------------
+mqtt:
+  host: 127.0.0.1
+  port: 1883
+  embedded_broker: true        # start the built-in Python MQTT broker
+  base_topic: wifi_hb          # topics: wifi_hb/<room_id>/{csi,vitals,...}
+  qos: 0
+
+thingspeak:                    # optional cloud upload (HTTP)
+  enabled: false
+  write_api_key: ""            # or env THINGSPEAK_KEY
+  min_interval_s: 15
+
+# ---------------------------------------------------------------------
+# Application layer: alert rules + notifications
+# ---------------------------------------------------------------------
+alerts:
+  hr_low_bpm: 50               # bradycardia
+  hr_high_bpm: 120             # tachycardia
+  br_low_bpm: 8
+  br_high_bpm: 25
+  min_confidence: 0.3          # ignore HR/BR alerts below this confidence
+  persist_s: 5                 # condition must hold this long
+  low_quality_s: 30            # sustained poor signal -> warning
+  cooldown_s: 60               # do not repeat the same alert sooner
+  log_file: logs/alerts.log
+  email:
+    enabled: false
+    smtp_host: smtp.gmail.com
+    smtp_port: 587
+    username: ""               # or env ALERT_EMAIL_USER
+    password: ""               # or env ALERT_EMAIL_PASSWORD (app password)
+    to: ""
+
+dashboard:
+  port: 8501
+  history_s: 300

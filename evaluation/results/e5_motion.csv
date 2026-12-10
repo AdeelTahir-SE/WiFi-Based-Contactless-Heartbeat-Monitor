@@ -1,0 +1,3 @@
+motion_gating,windows_with_motion,hr_reported_during_motion,wrong_readings_gt10bpm,wrong_rate_of_motion_windows,mae_during_motion,detected_motion_windows,false_motion_quiet_windows
+ON,580,28,2,0.0034482758620689655,2.541053025815885,552,19
+OFF,580,560,277,0.47758620689655173,13.159259478063479,0,0

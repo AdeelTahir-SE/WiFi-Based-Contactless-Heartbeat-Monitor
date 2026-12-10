@@ -1,0 +1,4 @@
+alert,events,detected,detection_rate,mean_delay_s
+APNEA,15,15,1.0,11.456666666666674
+BRADYCARDIA,5,5,1.0,23.79
+TACHYCARDIA,5,5,1.0,25.190000000000005

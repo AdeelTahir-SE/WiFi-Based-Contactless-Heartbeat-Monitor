@@ -1,0 +1,14 @@
+{
+  "samples": 16,
+  "gateway_ms_mean": 102.2,
+  "gateway_ms_median": 96.6,
+  "gateway_ms_max": 173.4,
+  "proc_ms_mean": 98.8,
+  "proc_ms_median": 93.3,
+  "proc_ms_max": 168.6,
+  "end_to_end_ms_mean": 102.9,
+  "end_to_end_ms_median": 97.6,
+  "end_to_end_ms_max": 174.4,
+  "end_to_end_p95": 134.0,
+  "proc_ms_mean_offline": 193.8
+}

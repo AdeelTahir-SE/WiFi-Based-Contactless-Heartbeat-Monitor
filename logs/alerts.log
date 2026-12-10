@@ -1,0 +1,8 @@
+2026-12-10 18:15:21  room=room1  RAISED   APNEA        [critical] Breathing pause 11 s  (sim t=167s)
+2026-12-10 18:15:23  room=room1  RESOLVED APNEA        [ok] Apnea resolved  (sim t=178s)
+2026-12-10 18:15:25  room=room1  RAISED   BRADYPNEA    [warning] Low breathing rate 7.7 /min  (sim t=183s)
+2026-12-10 18:15:25  room=room1  RESOLVED BRADYPNEA    [ok] Bradypnea resolved  (sim t=184s)
+2026-12-10 18:15:37  room=room1  RAISED   BRADYCARDIA  [critical] Low heart rate 43.6 BPM  (sim t=234s)
+2026-12-10 18:15:38  room=room1  RESOLVED BRADYCARDIA  [ok] Bradycardia resolved  (sim t=235s)
+2026-12-10 18:17:48  room=room1  RAISED   TACHYCARDIA  [critical] High heart rate 128.7 BPM  (sim t=86s)
+2026-12-10 18:18:05  room=room1  RESOLVED TACHYCARDIA  [ok] Tachycardia resolved  (sim t=137s)
