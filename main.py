@@ -34,6 +34,7 @@ def main():
     ap.add_argument("--config", default=None)
     args = ap.parse_args()
 
+    sys.stdout.reconfigure(line_buffering=True)
     cfg = load_config(args.config)
     env = dict(os.environ, PYTHONUNBUFFERED="1")
     if args.config:
@@ -60,10 +61,13 @@ def main():
         cmd += ["--seed", str(args.seed)]
     start(cmd, "sensing node")
     if not args.no_dashboard:
+        dport = int(cfg["dashboard"]["port"])
+        while wait_for_broker("127.0.0.1", dport, timeout=0.2):   # port busy -> try the next one
+            dport += 1
         start([py, "-m", "streamlit", "run", str(PROJECT_ROOT / "application" / "dashboard.py"),
-               "--server.port", str(cfg["dashboard"]["port"]), "--server.headless", "false",
+               "--server.port", str(dport), "--server.headless", "false",
                "--browser.gatherUsageStats", "false"], "dashboard")
-        print(f"[main] dashboard: http://localhost:{cfg['dashboard']['port']}")
+        print(f"[main] dashboard: http://localhost:{dport}")
     print("[main] running - press Ctrl+C to stop")
     try:
         while all(p.poll() is None for p in procs):

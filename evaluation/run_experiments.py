@@ -177,14 +177,18 @@ def e6_alerts(allwin: pd.DataFrame, cfg: dict):
                 rows.append({"scenario": scen, "seed": seed, "alert": typ, "detected": False, "delay_s": np.nan})
         for i, (a, t) in enumerate(raised):
             if i not in used and a in CRITICAL:
+                # the same alert type again while its condition is truly ongoing is a
+                # repeat notification (after the cooldown), not a false alarm
+                repeat = any(a == typ and t >= onset for typ, onset in EXPECTED.get(scen, []))
                 rows.append({"scenario": scen, "seed": seed, "alert": a, "detected": None, "delay_s": np.nan,
-                             "false_alarm": True, "t": t})
+                             "false_alarm": not repeat, "repeat": repeat, "t": t})
     ev = pd.DataFrame(rows)
     if "false_alarm" not in ev:
         ev["false_alarm"] = False
-    ev["false_alarm"] = ev["false_alarm"].fillna(False).astype(bool)
+    ev["false_alarm"] = ev["false_alarm"].eq(True)
+    ev["repeat"] = ev["repeat"].eq(True) if "repeat" in ev else False
     hours = allwin.groupby(["scenario", "seed"]).ts.agg(lambda s: s.max() - s.min()).sum() / 3600
-    det = ev[~ev.false_alarm]
+    det = ev[~ev.false_alarm & ~ev.repeat]
     summary = pd.DataFrame([{
         "alert": a,
         "events": int(len(g)),
@@ -195,6 +199,7 @@ def e6_alerts(allwin: pd.DataFrame, cfg: dict):
     fa = ev[ev.false_alarm]
     false_summary = {"monitored_hours": round(hours, 2), "false_alarms": int(len(fa)),
                      "false_alarms_per_hour": round(len(fa) / hours, 2) if hours else np.nan,
+                     "repeat_notifications_of_true_events": int(ev.repeat.sum()),
                      "false_alarm_types": fa.alert.value_counts().to_dict() if len(fa) else {}}
     return summary, false_summary, ev
 

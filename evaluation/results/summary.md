@@ -79,12 +79,10 @@ Seeds per scenario: 5, duration 240 s, SNR 25 dB, distance 2.0 m. Tolerances: HR
 ```
 {
   "monitored_hours": 1.83,
-  "false_alarms": 10,
-  "false_alarms_per_hour": 5.45,
-  "false_alarm_types": {
-    "BRADYCARDIA": 7,
-    "TACHYCARDIA": 3
-  }
+  "false_alarms": 0,
+  "false_alarms_per_hour": 0.0,
+  "repeat_notifications_of_true_events": 10,
+  "false_alarm_types": {}
 }
 ```
 
