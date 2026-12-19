@@ -1,9 +1,12 @@
-"""Live IoT dashboard (application layer) - Streamlit + Plotly.
+"""Live IoT dashboard (application layer) - Streamlit + animated live view.
 
 Subscribes to the MQTT topics of one room and shows live heart rate, breathing
 rate, confidence, status, alerts, the reference device, the filtered CSI
 waveforms and spectra.  The sidebar publishes control messages that change the
 simulated scenario, so every feature can be demonstrated live.
+
+The live part (``live_view/index.html``) stays on the page and animates from one
+reading to the next, so the charts scroll smoothly instead of being redrawn.
 
     streamlit run application/dashboard.py
 """
@@ -21,9 +24,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 import pandas as pd
-import plotly.graph_objects as go
 import streamlit as st
-from plotly.subplots import make_subplots
+import streamlit.components.v1 as components
 
 from common.config import Topics, load_config
 from communication.mqtt_client import MqttNode
@@ -37,7 +39,9 @@ STATUS_STYLE = {
     "MULTI_PERSON": ("#7a4fb0", "Several people detected - heart rate paused"),
     "NO_PERSON": ("#5f6b7a", "No person detected"),
 }
-SEV_ICON = {"critical": "🔴", "warning": "🟠", "info": "🔵", "ok": "🟢"}
+live_view = components.declare_component("live_view", path=str(Path(__file__).parent / "live_view"))
+# Streamlit's own text font, so the live view matches the rest of the page
+FONT = next((f.name for f in Path(st.__file__).parent.glob("static/static/media/SourceSansVF-Upright*.woff2")), None)
 
 
 class LiveStore:
@@ -129,120 +133,29 @@ st.title("💓 WiFi-Based Contactless Heartbeat Monitor")
 st.caption("ESP32 CSI sensing (simulated) → edge processing → MQTT → live dashboard & alerts")
 
 
-def fmt(v, unit="", nd=1):
-    return "—" if v is None or (isinstance(v, float) and pd.isna(v)) else f"{v:.{nd}f}{unit}"
+def columns(df: pd.DataFrame, names: list[str]) -> dict:
+    """Selected columns as JSON-safe lists (missing values -> None)."""
+    df = df.reindex(columns=names).astype(object)
+    return df.where(df.notna(), None).to_dict("list")
 
 
 @st.fragment(run_every=1.0)
 def live():
     vit, ref, alerts, prev, sstat = store.snapshot()
-    if vit.empty:
-        st.info("Waiting for data from the edge gateway… (start everything with `python main.py`)")
-        return
-    last = vit.iloc[-1].to_dict()
-    lref = ref.iloc[-1].to_dict() if not ref.empty else {}
-    status = last.get("status", "WARMUP")
-    color, text = STATUS_STYLE.get(status, ("#5f6b7a", status))
-    extra = f" ({last.get('warmup_pct', 0)}%)" if status == "WARMUP" else ""
-    if status == "APNEA":
-        extra = f" - {last.get('apnea_s', 0):.0f} s"
-    st.markdown(
-        f"<div style='background:{color};color:white;padding:10px 16px;border-radius:8px;font-size:1.1rem'>"
-        f"<b>{status}</b> &nbsp;·&nbsp; {text}{extra} &nbsp;·&nbsp; scenario: <i>{sstat.get('scenario', '?')}</i>"
-        f" &nbsp;·&nbsp; t = {last.get('ts', 0):.0f} s</div>", unsafe_allow_html=True)
-    st.write("")
-
-    c = st.columns(6)
-    hr, br = last.get("hr"), last.get("br")
-    rhr, rbr = lref.get("hr"), lref.get("br")
-    c[0].metric("Heart rate (WiFi)", fmt(hr, " BPM"),
-                None if hr is None or rhr is None else f"{hr - rhr:+.1f} vs ref", delta_color="off")
-    c[1].metric("Breathing (WiFi)", fmt(br, " /min"),
-                None if br is None or rbr is None else f"{br - rbr:+.1f} vs ref", delta_color="off")
-    c[2].metric("Confidence", fmt(last.get("confidence"), "", 2))
-    c[3].metric("Reference HR (oximeter)", fmt(rhr, " BPM", 0))
-    c[4].metric("Reference BR (belt)", fmt(rbr, " /min"))
-    c[5].metric("Latency CSI→cloud", fmt(last.get("latency_ms"), " ms", 0))
-    st.progress(float(last.get("confidence") or 0.0), text="Signal-quality / confidence score")
-
-    left, right = st.columns([3, 2])
-    with left:
-        fig = make_subplots(rows=3, cols=1, shared_xaxes=True, vertical_spacing=0.06,
-                            subplot_titles=("Heart rate (BPM)", "Breathing rate (/min)", "Confidence"),
-                            row_heights=[0.42, 0.38, 0.2])
-        if "true_hr" in ref:
-            fig.add_scatter(x=ref["ts"], y=ref["hr"], name="Reference HR", line=dict(color="#999", dash="dot"), row=1, col=1)
-            fig.add_scatter(x=ref["ts"], y=ref["br"], name="Reference BR", line=dict(color="#999", dash="dot"), row=2, col=1)
-        fig.add_scatter(x=vit["ts"], y=vit["hr"], name="WiFi HR", mode="lines+markers",
-                        marker=dict(size=5, color=vit["confidence"], colorscale="RdYlGn", cmin=0, cmax=1),
-                        line=dict(color="#d62728"), row=1, col=1)
-        fig.add_scatter(x=vit["ts"], y=vit["br"], name="WiFi BR", line=dict(color="#1f77b4"), row=2, col=1)
-        fig.add_scatter(x=vit["ts"], y=vit["confidence"], name="Confidence", fill="tozeroy",
-                        line=dict(color="#2ca02c"), row=3, col=1)
-        for lvl in (cfg["alerts"]["hr_low_bpm"], cfg["alerts"]["hr_high_bpm"]):
-            fig.add_hline(y=lvl, line=dict(color="red", width=1, dash="dash"), row=1, col=1)
-        # shade non-OK periods
-        if "status" in vit:
-            bad = vit[vit["status"].isin(["MOTION", "APNEA", "MULTI_PERSON", "NO_PERSON"])]
-            for _, r in bad.iterrows():
-                fig.add_vrect(x0=r["ts"] - 0.5, x1=r["ts"] + 0.5, fillcolor=STATUS_STYLE[r["status"]][0],
-                              opacity=0.12, line_width=0)
-        fig.update_layout(height=520, margin=dict(l=10, r=10, t=30, b=10), legend=dict(orientation="h", y=-0.08))
-        fig.update_yaxes(range=[0, 1.05], row=3, col=1)
-        st.plotly_chart(fig, use_container_width=True, key="trend")
-
-    with right:
-        st.subheader("Alerts")
-        if not alerts:
-            st.caption("No alerts so far.")
-        for ev in alerts[:8]:
-            icon = SEV_ICON.get(ev.get("severity"), "•")
-            st.markdown(f"{icon} **{ev['type']}** {ev['state'].lower()} · {ev['message']} "
-                        f"<span style='color:#888'>(t={ev['ts']:.0f}s)</span>", unsafe_allow_html=True)
-        st.subheader("Pipeline diagnostics")
-        st.markdown(
-            f"- Motion index: **{fmt(last.get('motion_index'), '', 2)}** (gate at {cfg['processing']['motion_threshold']})\n"
-            f"- Breathing SNR (last 10 s): **{fmt(last.get('breathing_snr'), '', 0)}**\n"
-            f"- Selected subcarriers (BR): `{', '.join(last.get('selected_br') or [])}`\n"
-            f"- Selected subcarriers (HR): `{', '.join(last.get('selected_hr') or [])}`\n"
-            f"- Hampel outliers removed: **{100 * (last.get('outlier_rate') or 0):.2f}%**\n"
-            f"- Processing time: **{fmt(last.get('proc_ms'), ' ms', 0)}** per window")
-
-    if prev:
-        st.subheader("Live signal processing (current 20 s window)")
-        g1, g2, g3 = st.columns(3)
-        n = len(prev["breath"])
-        tt = [i / prev["fs"] for i in range(n)]
-        f1 = make_subplots(rows=3, cols=1, shared_xaxes=True, vertical_spacing=0.08,
-                           subplot_titles=("Raw CSI amplitude (best subcarrier)", "Breathing waveform (PCA)", "Heartbeat waveform"))
-        f1.add_scatter(x=[i / 5 for i in range(len(prev["raw"]))], y=prev["raw"], line=dict(color="#555"), row=1, col=1)
-        f1.add_scatter(x=tt, y=prev["breath"], line=dict(color="#1f77b4"), row=2, col=1)
-        f1.add_scatter(x=tt, y=prev["heart"], line=dict(color="#d62728"), row=3, col=1)
-        f1.update_layout(height=380, showlegend=False, margin=dict(l=10, r=10, t=30, b=10))
-        f1.update_xaxes(title_text="seconds", row=3, col=1)
-        g1.plotly_chart(f1, use_container_width=True, key="wave")
-
-        fq = [f * 60 for f in prev["freqs"]]
-        f2 = go.Figure()
-        f2.add_scatter(x=fq, y=prev["spec_br"], name="breathing", line=dict(color="#1f77b4"))
-        f2.add_scatter(x=fq, y=prev["spec_hr"], name="heartbeat", line=dict(color="#d62728"))
-        if hr is not None:
-            f2.add_vline(x=hr, line=dict(color="#d62728", dash="dot"))
-        if br:
-            f2.add_vline(x=br, line=dict(color="#1f77b4", dash="dot"))
-        f2.update_layout(title="FFT spectrum (per minute)", height=380, xaxis_title="cycles / min",
-                         margin=dict(l=10, r=10, t=40, b=10), legend=dict(orientation="h", y=1.0, x=0.55))
-        g2.plotly_chart(f2, use_container_width=True, key="spec")
-
-        amp = prev["amp_mean"]
-        k = len(amp)
-        idx = list(range(-k // 2, 0)) + list(range(1, k // 2 + 1))
-        sel = set(prev.get("selected") or [])
-        colors = ["#d62728" if f"A{i:+d}" in sel else "#9aa5b1" for i in idx]
-        f3 = go.Figure(go.Bar(x=idx, y=amp, marker_color=colors))
-        f3.update_layout(title="CSI amplitude per subcarrier (red = selected)", height=380,
-                         xaxis_title="subcarrier index", margin=dict(l=10, r=10, t=40, b=10))
-        g3.plotly_chart(f3, use_container_width=True, key="sub")
+    live_view(key="live", data={
+        "last": store.vitals[-1] if len(vit) else None,
+        "lref": store.reference[-1] if len(ref) else {},
+        "vit": columns(vit, ["ts", "hr", "br", "confidence", "status"]),
+        "ref": columns(ref, ["ts", "hr", "br"]),
+        "alerts": alerts[:8],
+        "prev": prev,
+        "scenario": sstat.get("scenario", "?"),
+        "styles": STATUS_STYLE,
+        "limits": [cfg["alerts"]["hr_low_bpm"], cfg["alerts"]["hr_high_bpm"]],
+        "gate": cfg["processing"]["motion_threshold"],
+        "history": int(cfg["dashboard"]["history_s"]),
+        "font": FONT,
+    })
 
 
 live()

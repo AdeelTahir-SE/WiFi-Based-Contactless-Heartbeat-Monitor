@@ -99,6 +99,7 @@ communication/ broker.py        pure-Python MQTT 3.1.1 broker
 application/ alerts.py          alert rules (brady/tachycardia, apnea, ...)
              notifier.py        log file / e-mail notifications
              dashboard.py       live Streamlit dashboard
+             live_view/         animated charts and readings (HTML/JavaScript)
 evaluation/  harness.py         offline runner (same code, faster than real time)
              run_experiments.py E1-E8 experiments
              plots.py           report figures
