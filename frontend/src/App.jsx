@@ -7,9 +7,9 @@ import Signals from "./pages/Signals";
 import Theory from "./pages/Theory";
 
 const PAGES = [
-  { id: "monitor", label: "Live monitor", icon: "pulse", el: Monitor },
-  { id: "simulation", label: "Room simulation", icon: "wifi", el: Simulation },
-  { id: "signals", label: "Signal processing", icon: "wave", el: Signals },
+  { id: "monitor", label: "Monitor", icon: "pulse", el: Monitor },
+  { id: "simulation", label: "Simulation", icon: "wifi", el: Simulation },
+  { id: "signals", label: "Signals", icon: "wave", el: Signals },
   { id: "theory", label: "How it works", icon: "book", el: Theory },
 ];
 
@@ -32,7 +32,7 @@ export default function App() {
           <div className="logo"><Icon name="heart" size={20} color="#fb7185" /></div>
           <div>
             <h1>WiFi Contactless Heartbeat Monitor</h1>
-            <p>ESP32 CSI sensing · edge processing · MQTT · {live.config ? `room ${live.config.room_id}` : "connecting…"}</p>
+            <p>ESP32 CSI · Raspberry Pi edge · MQTT · {live.config ? `room ${live.config.room_id}` : "connecting…"}</p>
           </div>
         </div>
         <nav className="tabs">

@@ -1,4 +1,5 @@
 import { TrendChart } from "../components/Charts";
+import { DataFlow } from "../components/DataFlow";
 import { RoomScene } from "../components/RoomScene";
 import { Alerts, Diagnostics, Metrics, StatusBanner } from "../components/Widgets";
 import { C } from "../lib/theme";
@@ -30,9 +31,12 @@ export default function Monitor({ live }) {
           <Alerts live={live} max={6} />
         </div>
       </div>
-      <div className="grid g2" style={{ marginTop: 16 }}>
+      <div className="grid g-flow" style={{ marginTop: 16 }}>
         <Diagnostics live={live} />
-        <Alerts live={live} max={0} hidden />
+        <div className="card">
+          <div className="card-h"><h3>Live data path</h3><span className="sub">each dot is a real MQTT message</span></div>
+          <DataFlow live={live} />
+        </div>
       </div>
     </>
   );

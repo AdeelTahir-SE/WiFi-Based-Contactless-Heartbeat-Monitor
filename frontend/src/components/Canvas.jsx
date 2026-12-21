@@ -51,7 +51,7 @@ export function Canvas({ draw, height, style }) {
 }
 
 /* ---------------- helpers ---------------- */
-export const FONT = '"Inter Variable", "Segoe UI", sans-serif';
+export const FONT = '-apple-system, "SF Pro Text", "Inter Variable", "Segoe UI", sans-serif';
 
 export function text(g, s, x, y, { align = "left", size = 11, weight = 400, color = C.axis } = {}) {
   g.font = `${weight} ${size}px ${FONT}`;
@@ -128,7 +128,7 @@ export function areaUnder(g, p, t, v, end, color) {
 }
 
 export function dot(g, x, y, color, r = 4, glow = true) {
-  if (glow) { g.globalAlpha = 0.22; g.fillStyle = color; g.beginPath(); g.arc(x, y, r * 2.4, 0, 7); g.fill(); g.globalAlpha = 1; }
+  if (glow) { g.globalAlpha = 0.18; g.fillStyle = color; g.beginPath(); g.arc(x, y, r * 2.4, 0, 7); g.fill(); g.globalAlpha = 1; }
   g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
 }
 
@@ -137,7 +137,7 @@ export function tooltip(g, W, x, y, lines) {
   const w = Math.max(...lines.map((s) => g.measureText(typeof s === "string" ? s : s[0]).width)) + 26;
   const h = lines.length * 18 + 12;
   const tx = x + w + 16 > W ? x - w - 12 : x + 12, ty = clamp(y - h / 2, 4, 9999);
-  g.fillStyle = "rgba(2,6,23,.92)"; g.strokeStyle = "rgba(148,163,184,.25)"; g.lineWidth = 1;
+  g.fillStyle = "rgba(44,44,46,.97)"; g.strokeStyle = "rgba(84,84,88,.6)"; g.lineWidth = 1;
   g.beginPath(); g.roundRect(tx, ty, w, h, 8); g.fill(); g.stroke();
   lines.forEach((s, i) => {
     const [label, color] = typeof s === "string" ? [s, null] : s;

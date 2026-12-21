@@ -16,7 +16,7 @@ export function TrendChart({ live, window = 150, height = 470 }) {
         if (!v.length) { text(g, "Waiting for the edge gateway…", W / 2, 120, { align: "center", size: 13 }); return; }
         const last = v.at(-1).ts;
         const end = last - 1 + clamp((now - live.rx.vitals) / 1000, 0, 1);
-        const x0 = end - window;
+        const x0 = Math.min(Math.max(v[0].ts, end - window), end - 30); // fit short histories
         const L = 46, w = W - L - 14;
         const vt = col(v, "ts"), rt = col(r, "ts");
         const xt = ticks(x0, end, Math.max(3, Math.floor(w / 120)));
@@ -42,7 +42,7 @@ export function TrendChart({ live, window = 150, height = 470 }) {
         ];
         for (const row of rows) {
           const p = plot(L, row.y, w, row.h, x0, end, ...row.yr);
-          text(g, row.name.toUpperCase(), L, row.y - 8, { size: 10, weight: 700, color: C.muted });
+          text(g, row.name, L, row.y - 8, { size: 12, weight: 600, color: C.text });
           axes(g, p, xt, row.key === "confidence" ? [0, 0.5, 1] : ticks(...row.yr, row.key === "hr" ? 5 : 3), {
             showX: row.key === "confidence", fx: (s) => `${Math.round(s)}s`,
           });
@@ -52,22 +52,18 @@ export function TrendChart({ live, window = 150, height = 470 }) {
               if (sb > sa) { g.fillStyle = STATUS[s.s].color; g.globalAlpha = 0.1; g.fillRect(p.X(sa), p.y, p.X(sb) - p.X(sa), p.h); g.globalAlpha = 1; }
             }
             if (row.key === "confidence") {
-              const grad = g.createLinearGradient(0, p.y, 0, p.y + p.h);
-              grad.addColorStop(0, "rgba(52,211,153,.35)"); grad.addColorStop(1, "rgba(52,211,153,0)");
-              areaUnder(g, p, vt, col(v, "confidence"), end, grad);
+              areaUnder(g, p, vt, col(v, "confidence"), end, "rgba(48,209,88,.16)");
               series(g, p, vt, col(v, "confidence"), end); stroke(g, C.conf, 1.6);
               return;
             }
             if (row.key === "hr") for (const q of [a.hr_low_bpm, a.hr_high_bpm]) {
-              g.beginPath(); g.moveTo(p.x, p.Y(q)); g.lineTo(p.x + p.w, p.Y(q)); stroke(g, "rgba(244,63,94,.55)", 1, [6, 5]);
-              text(g, String(q), p.x + p.w - 2, p.Y(q) - 4, { align: "right", size: 10, color: "rgba(244,63,94,.8)" });
+              g.beginPath(); g.moveTo(p.x, p.Y(q)); g.lineTo(p.x + p.w, p.Y(q)); stroke(g, "rgba(255,55,95,.5)", 1, [6, 5]);
+              text(g, String(q), p.x + p.w - 2, p.Y(q) - 4, { align: "right", size: 10, color: "rgba(255,55,95,.8)" });
             }
             series(g, p, rt, col(r, row.key), end); stroke(g, C.ref, 1.5, [2, 4]);
             const vals = col(v, row.key);
             // soft area under the WiFi estimate
-            const grad = g.createLinearGradient(0, p.y, 0, p.y + p.h);
-            grad.addColorStop(0, row.color + "33"); grad.addColorStop(1, row.color + "00");
-            areaUnder(g, p, vt, vals, end, grad);
+            areaUnder(g, p, vt, vals, end, row.color + "14");
             const tip = series(g, p, vt, vals, end); stroke(g, row.color, 2.2);
             if (ok(tip) && ok(v.at(-1)[row.key])) dot(g, p.X(end), p.Y(tip), row.color);
           });
@@ -79,7 +75,7 @@ export function TrendChart({ live, window = 150, height = 470 }) {
           for (let j = 0; j < v.length; j++) if (Math.abs(v[j].ts - t) < Math.abs(v[i].ts - t)) i = j;
           const ri = r.findIndex((x) => Math.abs(x.ts - v[i].ts) < 0.6);
           const f = (x, d, u) => (ok(x) ? x.toFixed(d) + u : "—");
-          g.beginPath(); g.moveTo(mouse[0], 20); g.lineTo(mouse[0], 446); stroke(g, "rgba(148,163,184,.35)", 1);
+          g.beginPath(); g.moveTo(mouse[0], 20); g.lineTo(mouse[0], 446); stroke(g, "rgba(235,235,245,.3)", 1);
           tooltip(g, W, mouse[0], mouse[1], [
             `t = ${v[i].ts.toFixed(0)} s · ${v[i].status}`,
             [`WiFi HR ${f(v[i].hr, 1, " BPM")}`, C.hr],
@@ -112,13 +108,13 @@ export function Waveforms({ live, height = 330 }) {
           const y = 18 + n * rowH, h = rowH - 34, len = (arr.length - 1) / fs;
           const lo = Math.min(...arr), hi = Math.max(...arr);
           const p = plot(L, y, w, h, 0, len, ...range(toward, "w" + n, lo, hi, 0.12));
-          text(g, title.toUpperCase(), L, y - 6, { size: 10, weight: 700, color: C.muted });
+          text(g, title, L, y - 6, { size: 12, weight: 600, color: C.text });
           axes(g, p, ticks(0, len, 4), ticks(lo, hi, 2), { showX: n === 2, fx: (s) => `${s}s`, fy: (s) => (Math.abs(s) >= 10 ? Math.round(s) : s) });
           const sm = arr.map((v, i) => toward(`w${n}_${i}`, v));
           clip(g, p, () => {
             g.beginPath();
             sm.forEach((v, i) => (i ? g.lineTo(p.X(i / fs), p.Y(v)) : g.moveTo(p.X(0), p.Y(v))));
-            g.shadowColor = color; g.shadowBlur = 8; stroke(g, color, 1.8); g.shadowBlur = 0;
+            stroke(g, color, 1.8);
           });
         });
       }}
@@ -184,7 +180,7 @@ export function Subcarriers({ live, height = 300 }) {
         amps.forEach((raw, i) => {
           const v = toward("a" + i, raw), on = toward("s" + i, sel.has(`A${idx(i) > 0 ? "+" : ""}${idx(i)}`) ? 1 : 0);
           const X = p.X(idx(i)) - bw / 2, Y = p.Y(v);
-          g.fillStyle = "rgba(148,163,184,.35)"; g.beginPath(); g.roundRect(X, Y, bw, p.y + p.h - Y, [3, 3, 0, 0]); g.fill();
+          g.fillStyle = "rgba(142,142,147,.4)"; g.beginPath(); g.roundRect(X, Y, bw, p.y + p.h - Y, [3, 3, 0, 0]); g.fill();
           g.globalAlpha = on; g.fillStyle = C.conf; g.beginPath(); g.roundRect(X, Y, bw, p.y + p.h - Y, [3, 3, 0, 0]); g.fill(); g.globalAlpha = 1;
         });
         if (mouse && mouse[0] >= L && mouse[0] <= L + w) {

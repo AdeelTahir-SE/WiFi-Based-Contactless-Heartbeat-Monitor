@@ -24,8 +24,18 @@ radio is real working code:
 
 ```powershell
 pip install -r requirements.txt
-python main.py                       # full system + dashboard at http://localhost:8501
+python main.py                       # full system + React dashboard at http://localhost:8600
 ```
+
+The first run builds the React dashboard (`frontend/`) with npm, so Node.js 18+ must be installed.
+To build it by hand: `cd frontend; npm install; npm run build`.
+
+The dashboard has four pages:
+
+- **Monitor**: status, heart rate, breathing rate, confidence and latency, vital-sign trends against the reference device, alerts and pipeline diagnostics.
+- **Simulation**: the bedroom with the ESP32 Tx/Rx on the walls and the person in bed. The body moves with the simulator's real chest displacement (breathing, breath holds, turning over, a second person). Also shows the live traffic ESP32 → Raspberry Pi → dashboard, the CSI waterfall and the raw MQTT payload.
+- **Signals**: filtered waveforms, FFT spectrum and the selected subcarriers of the current 20 s window.
+- **How it works**: hardware and architecture diagrams, the processing pipeline and the equations.
 
 Options:
 
@@ -33,6 +43,8 @@ Options:
 python main.py --scenario apnea      # normal | bradycardia | tachycardia | apnea | motion | multi_person | empty_room | demo
 python main.py --speed 3             # 3x faster than real time
 python main.py --no-dashboard        # console only (the gateway prints an "OLED" line every second)
+python main.py --no-browser          # do not open the dashboard automatically
+python main.py --streamlit           # the older Streamlit dashboard (http://localhost:8501)
 ```
 
 Run the tests and the evaluation:
@@ -49,15 +61,17 @@ You can also start each component on its own, for example on different machines:
 python -m communication.broker --port 1883
 python -m processing.edge_gateway
 python -m sensing.sensing_node --scenario demo
-streamlit run application/dashboard.py
+python -m application.web_bridge     # React dashboard at http://localhost:8600
 ```
+
+For frontend development run `npm run dev` in `frontend/` (http://localhost:5173, with `/api` forwarded to the web bridge).
 
 ## 2. Architecture (the four layers of the proposal)
 
 ```
  SENSING (simulated ESP32)       PROCESSING (edge gateway)      COMMUNICATION        APPLICATION
  ┌──────────────────────┐  CSI  ┌─────────────────────────┐    ┌────────────┐      ┌───────────────────┐
- │ ESP32 Tx ─> person ─>│ ────> │ Hampel → Savitzky-Golay │──> │ MQTT broker│ ───> │ Streamlit dash    │
+ │ ESP32 Tx ─> person ─>│ ────> │ Hampel → Savitzky-Golay │──> │ MQTT broker│ ───> │ React dashboard   │
  │ ESP32 Rx (CSI 100 Hz)│ MQTT  │ → motion gate → PCA     │    │ (+ThingSpeak)    │ alert engine      │
  │ + reference oximeter │       │ → band-pass → FFT       │    └────────────┘      │ log / e-mail      │
  └──────────────────────┘       └─────────────────────────┘          ^             └───────────────────┘
@@ -98,8 +112,11 @@ communication/ broker.py        pure-Python MQTT 3.1.1 broker
              thingspeak.py      optional cloud upload (HTTP)
 application/ alerts.py          alert rules (brady/tachycardia, apnea, ...)
              notifier.py        log file / e-mail notifications
-             dashboard.py       live Streamlit dashboard
-             live_view/         animated charts and readings (HTML/JavaScript)
+             web_bridge.py      MQTT -> browser bridge (Server-Sent Events) + serves the React app
+             dashboard.py       older Streamlit dashboard (python main.py --streamlit)
+             live_view/         its animated charts (HTML/JavaScript)
+frontend/    src/pages/         React dashboard: Monitor, Simulation, Signals, How it works
+             src/components/    room scene, data-flow view, canvas charts, diagrams (KaTeX)
 evaluation/  harness.py         offline runner (same code, faster than real time)
              run_experiments.py E1-E8 experiments
              plots.py           report figures

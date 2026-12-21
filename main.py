@@ -35,6 +35,7 @@ def main():
     ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--no-dashboard", action="store_true")
     ap.add_argument("--streamlit", action="store_true", help="use the older Streamlit dashboard")
+    ap.add_argument("--no-browser", action="store_true", help="do not open the dashboard in a browser")
     ap.add_argument("--config", default=None)
     args = ap.parse_args()
 
@@ -71,7 +72,7 @@ def main():
             wport += 1
         start([py, "-m", "application.web_bridge", "--port", str(wport)], "web dashboard")
         print(f"[main] dashboard: http://localhost:{wport}")
-        if wait_for_broker("127.0.0.1", wport, timeout=10):
+        if not args.no_browser and wait_for_broker("127.0.0.1", wport, timeout=10):
             import webbrowser
             webbrowser.open(f"http://localhost:{wport}")
     elif not args.no_dashboard:
