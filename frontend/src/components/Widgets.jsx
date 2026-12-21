@@ -23,18 +23,15 @@ export function Num({ value, d = 0 }) {
   return <b ref={ref}>{ok(value) ? Number(value).toFixed(d) : "—"}</b>;
 }
 
-export function StatusBanner({ live }) {
+export function StatusLine({ live }) {
   const v = live.last.vitals;
   const s = STATUS[v?.status] || STATUS.WARMUP;
-  const extra = v?.status === "WARMUP" && ok(v.warmup_pct) ? ` · ${v.warmup_pct}%` : v?.status === "APNEA" ? ` · ${fmt(v.apnea_s, 0)} s without breathing` : "";
+  const extra = v?.status === "WARMUP" && ok(v.warmup_pct) ? ` ${v.warmup_pct}% done.` : v?.status === "APNEA" ? ` ${fmt(v.apnea_s, 0)} s without breathing.` : "";
   return (
-    <div className="banner" style={{ "--st": s.color }}>
+    <div className="status" style={{ "--st": v ? s.color : C.ref }}>
       <span className="dot" />
       <b>{v ? s.label : "Waiting for data"}</b>
-      <span className="desc">{v ? s.desc + extra : "Start everything with  python main.py"}</span>
-      <span className="chip">scenario · {live.sensing.scenario || "?"}</span>
-      <span className="chip">t = {fmt(v?.ts, 0)} s</span>
-      <span className="chip">SNR {fmt(live.sensing.snr_db, 0)} dB</span>
+      <span>{v ? s.desc + extra : "Start everything with python main.py"}</span>
     </div>
   );
 }
@@ -79,7 +76,7 @@ export function Alerts({ live, max = 12 }) {
   const list = live.alerts.slice(0, max);
   return (
     <div className="card">
-      <div className="card-h"><h3><Icon name="bell" size={14} style={{ verticalAlign: -2, marginRight: 6 }} />Alerts</h3><span className="sub">{list.length ? `${list.length} recent` : ""}</span></div>
+      <div className="card-h"><h3>Alerts</h3><span className="sub">{list.length ? `${list.length} recent` : ""}</span></div>
       {list.length ? (
         <ul className="alerts">
           {list.map((a) => (

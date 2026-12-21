@@ -49,16 +49,16 @@ export function TrendChart({ live, window = 150, height = 470 }) {
           clip(g, p, () => {
             for (const s of spans) {
               const sa = Math.max(s.a, x0), sb = Math.min(s.b, end);
-              if (sb > sa) { g.fillStyle = STATUS[s.s].color; g.globalAlpha = 0.1; g.fillRect(p.X(sa), p.y, p.X(sb) - p.X(sa), p.h); g.globalAlpha = 1; }
+              if (sb > sa) { g.fillStyle = STATUS[s.s].color; g.globalAlpha = 0.06; g.fillRect(p.X(sa), p.y, p.X(sb) - p.X(sa), p.h); g.globalAlpha = 1; }
             }
             if (row.key === "confidence") {
-              areaUnder(g, p, vt, col(v, "confidence"), end, "rgba(48,209,88,.16)");
+              areaUnder(g, p, vt, col(v, "confidence"), end, C.conf + "29");
               series(g, p, vt, col(v, "confidence"), end); stroke(g, C.conf, 1.6);
               return;
             }
             if (row.key === "hr") for (const q of [a.hr_low_bpm, a.hr_high_bpm]) {
-              g.beginPath(); g.moveTo(p.x, p.Y(q)); g.lineTo(p.x + p.w, p.Y(q)); stroke(g, "rgba(255,55,95,.5)", 1, [6, 5]);
-              text(g, String(q), p.x + p.w - 2, p.Y(q) - 4, { align: "right", size: 10, color: "rgba(255,55,95,.8)" });
+              g.beginPath(); g.moveTo(p.x, p.Y(q)); g.lineTo(p.x + p.w, p.Y(q)); stroke(g, C.hr + "80", 1, [6, 5]);
+              text(g, String(q), p.x + p.w - 2, p.Y(q) - 4, { align: "right", size: 10, color: C.hr + "cc" });
             }
             series(g, p, rt, col(r, row.key), end); stroke(g, C.ref, 1.5, [2, 4]);
             const vals = col(v, row.key);
@@ -75,7 +75,7 @@ export function TrendChart({ live, window = 150, height = 470 }) {
           for (let j = 0; j < v.length; j++) if (Math.abs(v[j].ts - t) < Math.abs(v[i].ts - t)) i = j;
           const ri = r.findIndex((x) => Math.abs(x.ts - v[i].ts) < 0.6);
           const f = (x, d, u) => (ok(x) ? x.toFixed(d) + u : "—");
-          g.beginPath(); g.moveTo(mouse[0], 20); g.lineTo(mouse[0], 446); stroke(g, "rgba(235,235,245,.3)", 1);
+          g.beginPath(); g.moveTo(mouse[0], 20); g.lineTo(mouse[0], 446); stroke(g, C.cursor, 1);
           tooltip(g, W, mouse[0], mouse[1], [
             `t = ${v[i].ts.toFixed(0)} s · ${v[i].status}`,
             [`WiFi HR ${f(v[i].hr, 1, " BPM")}`, C.hr],
@@ -180,7 +180,7 @@ export function Subcarriers({ live, height = 300 }) {
         amps.forEach((raw, i) => {
           const v = toward("a" + i, raw), on = toward("s" + i, sel.has(`A${idx(i) > 0 ? "+" : ""}${idx(i)}`) ? 1 : 0);
           const X = p.X(idx(i)) - bw / 2, Y = p.Y(v);
-          g.fillStyle = "rgba(142,142,147,.4)"; g.beginPath(); g.roundRect(X, Y, bw, p.y + p.h - Y, [3, 3, 0, 0]); g.fill();
+          g.fillStyle = C.barOff; g.beginPath(); g.roundRect(X, Y, bw, p.y + p.h - Y, [3, 3, 0, 0]); g.fill();
           g.globalAlpha = on; g.fillStyle = C.conf; g.beginPath(); g.roundRect(X, Y, bw, p.y + p.h - Y, [3, 3, 0, 0]); g.fill(); g.globalAlpha = 1;
         });
         if (mouse && mouse[0] >= L && mouse[0] <= L + w) {

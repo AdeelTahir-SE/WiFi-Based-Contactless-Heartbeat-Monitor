@@ -116,13 +116,13 @@ export function RoomScene({ live, compact = false }) {
         <clipPath id="room"><rect x="0" y="0" width="800" height="400" rx="12" /></clipPath>
       </defs>
       <g clipPath="url(#room)">
-        <rect width="800" height="360" fill="#161618" />
-        <rect y="360" width="800" height="40" fill="#232325" />
-        <line x1="0" y1="360" x2="800" y2="360" stroke="#3a3a3c" />
+        <rect width="800" height="360" fill={C.wall} />
+        <rect y="360" width="800" height="40" fill={C.floor} />
+        <line x1="0" y1="360" x2="800" y2="360" stroke={C.stroke} />
         {/* window */}
-        <rect x="335" y="44" width="130" height="78" rx="6" fill="#0e0e10" stroke="#3a3a3c" />
-        <line x1="400" y1="44" x2="400" y2="122" stroke="#3a3a3c" /><line x1="335" y1="83" x2="465" y2="83" stroke="#3a3a3c" />
-        <circle cx="440" cy="64" r="7" fill="#ffd60a" opacity=".5" />
+        <rect x="335" y="44" width="130" height="78" rx="6" fill={C.window} stroke={C.stroke} />
+        <line x1="400" y1="44" x2="400" y2="122" stroke={C.stroke} /><line x1="335" y1="83" x2="465" y2="83" stroke={C.stroke} />
+        <circle cx="440" cy="64" r="7" fill={C.sun} opacity=".6" />
 
         {/* WiFi waves from the transmitter */}
         {[0, 1, 2].map((i) => (
@@ -133,8 +133,8 @@ export function RoomScene({ live, compact = false }) {
         ))}
 
         {/* propagation paths */}
-        <path id="mp" d={`M${TX[0]} ${TX[1]} L400 22 L${RX[0]} ${RX[1]}`} fill="none" stroke="#636366" strokeWidth="1" strokeDasharray="3 6" opacity=".6" />
-        <path id="los" d={`M${TX[0]} ${TX[1]} L${RX[0]} ${RX[1]}`} fill="none" stroke="#8e8e93" strokeWidth="1.2" strokeDasharray="6 6" opacity=".55" />
+        <path id="mp" d={`M${TX[0]} ${TX[1]} L400 22 L${RX[0]} ${RX[1]}`} fill="none" stroke={C.arrow} strokeWidth="1" strokeDasharray="3 6" opacity=".6" />
+        <path id="los" d={`M${TX[0]} ${TX[1]} L${RX[0]} ${RX[1]}`} fill="none" stroke={C.ref} strokeWidth="1.2" strokeDasharray="6 6" opacity=".55" />
         <path ref={set("reflGlow")} d="" fill="none" stroke={C.esp} strokeWidth="7" filter="url(#blur)" opacity={present ? 1 : 0} />
         <path ref={set("refl")} id="refl" d="" fill="none" stroke={C.esp} strokeWidth="2" opacity={present ? 0.95 : 0} style={{ transition: "opacity .8s" }} />
         <circle ref={set("bounce")} r="5" fill={C.esp} opacity={present ? 0.9 : 0}>
@@ -142,38 +142,38 @@ export function RoomScene({ live, compact = false }) {
         </circle>
         {/* signal "photons" travelling Tx -> chest -> Rx */}
         {present && [0, 0.4, 0.8, 1.2].map((b) => (
-          <circle key={b} r="3" fill="#ffffff">
+          <circle key={b} r="3" fill={C.photon}>
             <animateMotion dur="1.6s" begin={`${b}s`} repeatCount="indefinite"><mpath href="#refl" /></animateMotion>
           </circle>
         ))}
         {[0, 1].map((b) => (
-          <circle key={"l" + b} r="2.2" fill="#aeaeb2" opacity=".7">
+          <circle key={"l" + b} r="2.2" fill={C.photonDim} opacity=".7">
             <animateMotion dur="1.3s" begin={`${b * 0.65}s`} repeatCount="indefinite"><mpath href="#los" /></animateMotion>
           </circle>
         ))}
-        <circle r="2" fill="#8e8e93" opacity=".5">
+        <circle r="2" fill={C.ref} opacity=".5">
           <animateMotion dur="2s" repeatCount="indefinite"><mpath href="#mp" /></animateMotion>
         </circle>
 
         {/* bed */}
-        <rect x="200" y="196" width="14" height="140" rx="4" fill="#48484a" />
-        <rect x="206" y="270" width="400" height="34" rx="8" fill="#d1d1d6" />
-        <rect x="206" y="298" width="400" height="22" rx="4" fill="#636366" />
-        <rect x="214" y="320" width="10" height="40" fill="#48484a" /><rect x="584" y="320" width="10" height="40" fill="#48484a" />
-        <ellipse cx="252" cy="268" rx="34" ry="9" fill="#f2f2f7" />
+        <rect x="200" y="196" width="14" height="140" rx="4" fill={C.frame} />
+        <rect x="206" y="270" width="400" height="34" rx="8" fill={C.mattress} stroke={C.stroke} strokeWidth=".5" />
+        <rect x="206" y="298" width="400" height="22" rx="4" fill={C.base} />
+        <rect x="214" y="320" width="10" height="40" fill={C.frame} /><rect x="584" y="320" width="10" height="40" fill={C.frame} />
+        <ellipse cx="252" cy="268" rx="34" ry="9" fill={C.pillow} />
 
         {/* the person */}
         <g style={{ opacity: present ? 1 : 0, transition: "opacity 1.2s" }}>
           <g ref={set("body")}>
             <g ref={set("head")}>
-              <circle cx="252" cy="250" r="19" fill="#e3b48f" />
-              <path d="M234 244 Q 240 228 258 230 Q 270 232 271 244 Q 262 238 248 240 Z" fill="#3b2a20" />
+              <circle cx="252" cy="250" r="19" fill={C.skin} />
+              <path d="M234 244 Q 240 228 258 230 Q 270 232 271 244 Q 262 238 248 240 Z" fill={C.hair} />
               <circle cx="262" cy="248" r="1.6" fill="#1c1c1e" />
             </g>
-            <path d="M270 262 L 280 262" stroke="#e3b48f" strokeWidth="9" strokeLinecap="round" />
-            <path ref={set("torso")} d={torso(0, 0)} fill="#0a84ff" />
-            <path d="M440 248 Q 520 240 600 252 L 600 272 L 440 272 Z" fill="#5e5ce6" />
-            <path d="M300 258 Q 360 268 420 262" stroke="#e3b48f" strokeWidth="7" fill="none" strokeLinecap="round" opacity=".9" />
+            <path d="M270 262 L 280 262" stroke={C.skin} strokeWidth="9" strokeLinecap="round" />
+            <path ref={set("torso")} d={torso(0, 0)} fill={C.torso} />
+            <path d="M440 248 Q 520 240 600 252 L 600 272 L 440 272 Z" fill={C.blanket} />
+            <path d="M300 258 Q 360 268 420 262" stroke={C.skin} strokeWidth="7" fill="none" strokeLinecap="round" opacity=".9" />
           </g>
           <g ref={set("heart")} opacity={apnea || motion ? 0.6 : 1}>
             <path d="M0 4 C -7 -1 -6 -7 -2 -7 C 0 -7 0 -5 0 -5 C 0 -5 0 -7 2 -7 C 6 -7 7 -1 0 4 Z" fill={C.hr} />
@@ -183,13 +183,13 @@ export function RoomScene({ live, compact = false }) {
         {/* chair + second person */}
         <g style={{ opacity: multi ? 1 : 0, transition: "opacity 1.2s" }}>
           <path ref={set("refl2")} d="" fill="none" stroke={C.violet} strokeWidth="1.6" strokeDasharray="4 4" />
-          <rect x="600" y="300" width="64" height="10" rx="3" fill="#48484a" />
-          <rect x="656" y="236" width="8" height="70" rx="3" fill="#48484a" />
-          <rect x="604" y="310" width="6" height="50" fill="#48484a" /><rect x="654" y="310" width="6" height="50" fill="#48484a" />
-          <path d="M614 300 L 600 330 L 600 360" stroke="#3a3a3c" strokeWidth="10" strokeLinecap="round" fill="none" />
-          <path ref={set("seated")} d={seated(0)} fill="#bf5af2" />
-          <circle cx="628" cy="226" r="15" fill="#e3b48f" />
-          <path d="M614 222 Q 618 208 632 210 Q 643 212 643 222 Q 634 216 624 218 Z" fill="#1c1c1e" />
+          <rect x="600" y="300" width="64" height="10" rx="3" fill={C.frame} />
+          <rect x="656" y="236" width="8" height="70" rx="3" fill={C.frame} />
+          <rect x="604" y="310" width="6" height="50" fill={C.frame} /><rect x="654" y="310" width="6" height="50" fill={C.frame} />
+          <path d="M614 300 L 600 330 L 600 360" stroke={C.base} strokeWidth="10" strokeLinecap="round" fill="none" />
+          <path ref={set("seated")} d={seated(0)} fill={C.violet} />
+          <circle cx="628" cy="226" r="15" fill={C.skin} />
+          <path d="M614 222 Q 618 208 632 210 Q 643 212 643 222 Q 634 216 624 218 Z" fill={C.hair} />
         </g>
 
         {/* ESP32 boards */}
@@ -198,12 +198,12 @@ export function RoomScene({ live, compact = false }) {
 
         {/* status badge */}
         <g transform="translate(400 382)">
-          <rect x={-220} y={-14} width="440" height="26" rx="13" fill="rgba(28,28,30,.92)" stroke={badge[1]} strokeOpacity="0" />
+          <rect x={-220} y={-14} width="440" height="26" rx="13" fill={C.badge} stroke={C.stroke} strokeWidth=".5" />
           <circle cx={-202} cy="-1" r="4" fill={badge[1]} />
-          <text x="6" y="3.5" textAnchor="middle" fill="#f5f5f7" fontSize="12.5" fontWeight="600">{badge[0]}</text>
+          <text x="6" y="3.5" textAnchor="middle" fill={C.label} fontSize="12.5" fontWeight="600">{badge[0]}</text>
         </g>
         {!compact && (
-          <g fontSize="11" fill="#8e8e93">
+          <g fontSize="11" fill={C.sub}>
             <text x="400" y="16" textAnchor="middle">ceiling reflection (static multipath)</text>
             <text x="560" y="143" textAnchor="middle">line of sight</text>
             <text x={CHEST[0]} y="204" textAnchor="middle" fill={C.esp} fontWeight="600" opacity={present ? 1 : 0}>chest reflection</text>
@@ -217,15 +217,15 @@ export function RoomScene({ live, compact = false }) {
 function Board({ x, y, label, sub, compact, rx }) {
   return (
     <g transform={`translate(${x} ${y})`}>
-      <rect x="-6" y="12" width="12" height="40" fill="#3a3a3c" />
-      <rect x="-26" y="-12" width="52" height="26" rx="4" fill="#2c2c2e" stroke="#64d2ff" strokeOpacity=".5" />
-      <rect x="-12" y="-7" width="20" height="16" rx="2" fill="#aeaeb2" />
-      <path d={rx ? "M-22 -12 v-8 h8 v8" : "M14 -12 v-8 h8 v8"} stroke="#ff9f0a" strokeWidth="2" fill="none" />
-      <circle cx={rx ? 18 : -18} cy="6" r="2" fill={rx ? "#30d158" : "#ff375f"}>
+      <rect x="-6" y="12" width="12" height="40" fill={C.pole} />
+      <rect x="-26" y="-12" width="52" height="26" rx="4" fill={C.board} stroke={C.esp} strokeOpacity=".5" />
+      <rect x="-12" y="-7" width="20" height="16" rx="2" fill={C.screen} />
+      <path d={rx ? "M-22 -12 v-8 h8 v8" : "M14 -12 v-8 h8 v8"} stroke={C.warn} strokeWidth="2" fill="none" />
+      <circle cx={rx ? 18 : -18} cy="6" r="2" fill={rx ? C.conf : C.hr}>
         <animate attributeName="opacity" values="1;.2;1" dur={rx ? "1s" : ".3s"} repeatCount="indefinite" />
       </circle>
-      <text y="-28" textAnchor="middle" fill="#f5f5f7" fontSize={compact ? 14 : 12.5} fontWeight="700">{label}</text>
-      {!compact && <text y="70" textAnchor="middle" fill="#8e8e93" fontSize="11">{sub}</text>}
+      <text y="-28" textAnchor="middle" fill={C.label} fontSize={compact ? 14 : 12.5} fontWeight="700">{label}</text>
+      {!compact && <text y="70" textAnchor="middle" fill={C.sub} fontSize="11">{sub}</text>}
     </g>
   );
 }

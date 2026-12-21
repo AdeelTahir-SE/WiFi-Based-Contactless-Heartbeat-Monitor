@@ -32,7 +32,7 @@ export default function Signals({ live }) {
           <Spectrum live={live} />
         </div>
         <div className="card">
-          <div className="card-h"><h3>Subcarrier amplitude</h3><div className="legend"><span className="box" style={{ "--c": "rgba(148,163,184,.5)" }}>other</span><span className="box" style={{ "--c": C.conf }}>selected</span></div></div>
+          <div className="card-h"><h3>Subcarrier amplitude</h3><div className="legend"><span className="box" style={{ "--c": C.barOff }}>other</span><span className="box" style={{ "--c": C.conf }}>selected</span></div></div>
           <Subcarriers live={live} />
         </div>
         <div className="card">

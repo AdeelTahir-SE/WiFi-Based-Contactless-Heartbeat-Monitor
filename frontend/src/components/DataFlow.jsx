@@ -39,7 +39,7 @@ export function DataFlow({ live, compact = false }) {
       launch("gw2cloud", "", C.violet, 100, 700);
       steps.current.forEach((el, i) => {
         if (!el) return;
-        el.animate([{ fill: "rgba(244,114,182,.55)" }, { fill: "rgba(244,114,182,.08)" }], { duration: 500, delay: i * 70, easing: "ease-out" });
+        el.animate([{ fill: C.pi + "8c" }, { fill: C.surface2 }], { duration: 500, delay: i * 70, easing: "ease-out" });
       });
     } else if (kind === "alert") {
       launch("gw2alert", `${msg.type} ${msg.state.toLowerCase()}`, msg.severity === "ok" ? C.conf : C.hr, 0, 1100);
@@ -88,29 +88,29 @@ export function DataFlow({ live, compact = false }) {
   const csi = live.csi, last = csi.at(-1);
   const rate = csi.length > 2 ? ((csi.at(-1).bytes / 1024) * (csi.length - 1)) / Math.max(1, csi.at(-1)._rx - csi[0]._rx) : 0;
   const latency = live.last.vitals?.latency_ms;
-  const box = (x, y, w, h, color) => ({ x, y, width: w, height: h, rx: 12, fill: color + "14", stroke: color, strokeOpacity: 0.55 });
+  const box = (x, y, w, h, color) => ({ x, y, width: w, height: h, rx: 14, fill: C.node, stroke: color, strokeOpacity: 0.3 });
 
   return (
     <svg className="diagram" viewBox="0 0 1000 250" role="img" aria-label="Data flow from the ESP32 boards to the Raspberry Pi and the dashboard">
       {/* links */}
       {Object.entries(LINKS).map(([k, d]) => (
         <path key={k} ref={(el) => (paths.current[k] = el)} d={d} fill="none"
-          stroke={k === "air" ? C.esp : k === "ctrl" ? "#475569" : "#334155"} strokeWidth={k === "air" ? 1.5 : 2}
+          stroke={k === "air" ? C.esp : C.link} strokeWidth={k === "air" ? 1.5 : 2}
           strokeDasharray={k === "air" || k === "ctrl" ? "4 5" : "none"} markerEnd={k === "air" ? "" : "url(#arrow)"} />
       ))}
       <defs>
         <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M0 0 L10 5 L0 10 z" fill="#475569" />
+          <path d="M0 0 L10 5 L0 10 z" fill={C.arrow} />
         </marker>
       </defs>
       {[0, 0.33, 0.66].map((b) => (
-        <circle key={b} r="3" fill="#a5f3fc">
+        <circle key={b} r="3" fill={C.esp}>
           <animateMotion dur="1s" begin={`${b}s`} repeatCount="indefinite" path={LINKS.air} />
         </circle>
       ))}
       {!compact && <text x="206" y="94" textAnchor="middle" fontSize="10.5" fill={C.esp}>802.11n frames · 100/s</text>}
-      {!compact && <text x="392" y="152" textAnchor="middle" fontSize="10.5" fill="#94a3b8">MQTT …/csi</text>}
-      {!compact && <text x="570" y="26" textAnchor="middle" fontSize="10.5" fill="#64748b">control: scenario / SNR  (…/control)</text>}
+      {!compact && <text x="392" y="152" textAnchor="middle" fontSize="10.5" fill={C.sub}>MQTT …/csi</text>}
+      {!compact && <text x="570" y="26" textAnchor="middle" fontSize="10.5" fill={C.sub}>control: scenario / SNR  (…/control)</text>}
 
       {/* ESP32 Tx / Rx */}
       <g>
@@ -125,8 +125,8 @@ export function DataFlow({ live, compact = false }) {
       </g>
 
       {/* Raspberry Pi */}
-      <rect {...box(432, 48, 340, 168, C.pi)} fill="rgba(244,114,182,.04)" strokeDasharray="6 5" />
-      <text x="602" y="68" textAnchor="middle" fontSize="12" fontWeight="700" fill={C.pi}>Raspberry Pi · edge gateway</text>
+      <rect {...box(432, 48, 340, 168, C.pi)} fill="none" stroke={C.stroke} strokeOpacity="1" strokeDasharray="5 5" />
+      <text x="602" y="68" textAnchor="middle" fontSize="12" fontWeight="600" fill={C.sub}>Raspberry Pi · edge gateway</text>
       <g>
         <rect {...box(452, 96, 96, 68, C.mqtt)} />
         <text x="500" y="124" textAnchor="middle" className="flow-node-label">MQTT</text>
@@ -137,8 +137,8 @@ export function DataFlow({ live, compact = false }) {
         <text x="680" y="98" textAnchor="middle" className="flow-node-label">Signal processing</text>
         {STEPS.map((s, i) => (
           <g key={s} transform={`translate(${612 + (i % 2) * 74} ${106 + Math.floor(i / 2) * 20})`}>
-            <rect ref={(el) => (steps.current[i] = el)} width="68" height="16" rx="4" fill="rgba(244,114,182,.08)" />
-            <text x="34" y="11.5" textAnchor="middle" fontSize="9" fill="#e2e8f0">{s}</text>
+            <rect ref={(el) => (steps.current[i] = el)} width="68" height="16" rx="4" fill={C.surface2} />
+            <text x="34" y="11.5" textAnchor="middle" fontSize="9" fill={C.text}>{s}</text>
           </g>
         ))}
       </g>
@@ -155,7 +155,7 @@ export function DataFlow({ live, compact = false }) {
       <g ref={layer} />
 
       {!compact && (
-        <g fontSize="11" fill="#94a3b8">
+        <g fontSize="11" fill={C.sub}>
           <text x="40" y="240">last batch #{last?.seq ?? "—"} · {last ? `${last.n} packets × ${last.k} subcarriers` : ""}</text>
           <text x="432" y="240">{rate ? `${rate.toFixed(1)} kB/s over MQTT` : ""}</text>
           <text x="842" y="240">{latency != null ? `CSI → result ${latency.toFixed(0)} ms` : ""}</text>

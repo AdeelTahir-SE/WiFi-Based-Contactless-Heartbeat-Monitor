@@ -137,12 +137,12 @@ export function tooltip(g, W, x, y, lines) {
   const w = Math.max(...lines.map((s) => g.measureText(typeof s === "string" ? s : s[0]).width)) + 26;
   const h = lines.length * 18 + 12;
   const tx = x + w + 16 > W ? x - w - 12 : x + 12, ty = clamp(y - h / 2, 4, 9999);
-  g.fillStyle = "rgba(44,44,46,.97)"; g.strokeStyle = "rgba(84,84,88,.6)"; g.lineWidth = 1;
+  g.fillStyle = C.tipBg; g.strokeStyle = C.tipLine; g.lineWidth = 1;
   g.beginPath(); g.roundRect(tx, ty, w, h, 8); g.fill(); g.stroke();
   lines.forEach((s, i) => {
     const [label, color] = typeof s === "string" ? [s, null] : s;
     if (color) { g.fillStyle = color; g.beginPath(); g.arc(tx + 12, ty + 18 + i * 18 - 4, 3.5, 0, 7); g.fill(); }
-    text(g, label, tx + (color ? 21 : 10), ty + 18 + i * 18, { color: "#e2e8f0", size: 12 });
+    text(g, label, tx + (color ? 21 : 10), ty + 18 + i * 18, { color: C.tipText, size: 12 });
   });
 }
 
