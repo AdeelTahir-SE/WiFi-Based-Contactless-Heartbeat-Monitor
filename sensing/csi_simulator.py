@@ -141,6 +141,7 @@ class CSISimulator:
         d1 = np.empty(n); d2 = np.empty(n)
         pres1 = np.empty(n); pres2 = np.empty(n)
         truth = {k: np.empty(n) for k in ("hr", "br", "breathing", "motion", "present", "multi_person")}
+        truth["chest1"], truth["chest2"] = d1, d2        # chest displacement (m), for the live room view
         absent = PersonState(present=False)
         for i in range(n):
             p1, p2 = self.scenario.state_at(t[i] - self.scenario_t0)

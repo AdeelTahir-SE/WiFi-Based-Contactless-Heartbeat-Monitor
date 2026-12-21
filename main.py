@@ -1,6 +1,7 @@
 """Start the complete simulated IoT system with one command.
 
-    python main.py                      # demo scenario, real time, opens dashboard
+    python main.py                      # demo scenario, real time, React dashboard
+    python main.py --streamlit          # the older Streamlit dashboard instead
     python main.py --scenario apnea     # choose a scenario
     python main.py --speed 3            # run the simulation 3x faster
     python main.py --no-dashboard       # console only
@@ -9,12 +10,14 @@ Processes started:
   1. MQTT broker            (communication/broker.py)      - unless an external broker is configured
   2. Edge gateway           (processing/edge_gateway.py)   - Raspberry Pi role
   3. Sensing node           (sensing/sensing_node.py)      - ESP32 Tx/Rx + reference device
-  4. Dashboard              (application/dashboard.py)     - http://localhost:8501
+  4. Web bridge + React UI  (application/web_bridge.py)    - http://localhost:8600
+     (frontend/ is built automatically with npm the first time)
 """
 from __future__ import annotations
 
 import argparse
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -31,6 +34,7 @@ def main():
     ap.add_argument("--speed", type=float, default=1.0)
     ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--no-dashboard", action="store_true")
+    ap.add_argument("--streamlit", action="store_true", help="use the older Streamlit dashboard")
     ap.add_argument("--config", default=None)
     args = ap.parse_args()
 
@@ -60,7 +64,17 @@ def main():
     if args.seed is not None:
         cmd += ["--seed", str(args.seed)]
     start(cmd, "sensing node")
-    if not args.no_dashboard:
+    if not args.no_dashboard and not args.streamlit:
+        build_frontend()
+        wport = int(cfg["dashboard"].get("web_port", 8600))
+        while wait_for_broker("127.0.0.1", wport, timeout=0.2):   # port busy -> try the next one
+            wport += 1
+        start([py, "-m", "application.web_bridge", "--port", str(wport)], "web dashboard")
+        print(f"[main] dashboard: http://localhost:{wport}")
+        if wait_for_broker("127.0.0.1", wport, timeout=10):
+            import webbrowser
+            webbrowser.open(f"http://localhost:{wport}")
+    elif not args.no_dashboard:
         dport = int(cfg["dashboard"]["port"])
         while wait_for_broker("127.0.0.1", dport, timeout=0.2):   # port busy -> try the next one
             dport += 1
@@ -87,6 +101,21 @@ def main():
                 p.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 p.kill()
+
+
+def build_frontend():
+    """Build the React app once (frontend/dist) if npm is available."""
+    front = PROJECT_ROOT / "frontend"
+    if (front / "dist" / "index.html").exists():
+        return
+    npm = shutil.which("npm")
+    if not npm:
+        print("[main] npm not found - install Node.js to build the React dashboard (frontend/)")
+        return
+    print("[main] building the React dashboard (first run only)...")
+    if not (front / "node_modules").exists():
+        subprocess.run([npm, "install"], cwd=front, check=False)
+    subprocess.run([npm, "run", "build"], cwd=front, check=False)
 
 
 if __name__ == "__main__":

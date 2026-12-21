@@ -105,32 +105,61 @@ st.set_page_config(page_title="WiFi Contactless Heartbeat Monitor", page_icon="�
 store = get_store()
 cfg = store.cfg
 
+st.markdown("""<style>
+  .block-container { padding-top: 3.5rem; padding-bottom: 2rem; max-width: 1500px; }
+  [data-testid="stAppDeployButton"] { display: none; }
+  .hb-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .hb-logo { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 24px;
+             background: linear-gradient(135deg, rgba(229,72,77,.25), rgba(62,142,247,.25)); flex: none; }
+  .hb-head h1 { font-size: 1.6rem; line-height: 1.2; margin: 0; padding: 0; font-weight: 700; }
+  .hb-head p { margin: 0; font-size: .85rem; opacity: .65; }
+  .hb-live { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: .75rem; font-weight: 700;
+             letter-spacing: .08em; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(128,132,149,.3); }
+  .hb-live i { width: 8px; height: 8px; border-radius: 50%; background: #30a46c; box-shadow: 0 0 0 0 rgba(48,164,108,.6);
+               animation: hb-pulse 1.6s infinite; }
+  .hb-live.off i { background: #e5484d; animation: none; }
+  @keyframes hb-pulse { 70% { box-shadow: 0 0 0 7px rgba(48,164,108,0); } 100% { box-shadow: 0 0 0 0 rgba(48,164,108,0); } }
+  .hb-thr { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: .85rem; }
+  .hb-thr span:nth-child(even) { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: reduce) { .hb-live i { animation: none; } }
+</style>""", unsafe_allow_html=True)
+
 with st.sidebar:
-    st.header("Room: " + cfg["room_id"])
-    st.caption(f"MQTT broker {cfg['mqtt']['host']}:{cfg['mqtt']['port']}  ·  topic `{store.topics.prefix}/#`")
+    st.subheader(f"🏠 Room · {cfg['room_id']}")
     if store.error:
         st.error(f"MQTT not connected: {store.error}")
-    st.subheader("Simulation control")
+    else:
+        st.caption(f"🟢 MQTT {cfg['mqtt']['host']}:{cfg['mqtt']['port']}  ·  `{store.topics.prefix}/#`")
+
+    st.markdown("##### Simulation control")
     names = list(SCENARIOS)
     current = store.sensing_status.get("scenario", "demo")
     choice = st.selectbox("Scenario", names, index=names.index(current) if current in names else 0,
                           format_func=lambda n: f"{n} - {SCENARIOS[n].description}")
-    if st.button("Apply scenario", use_container_width=True):
+    if st.button("Apply scenario", type="primary", use_container_width=True):
         store.control(scenario=choice)
         st.toast(f"Scenario '{choice}' sent to the sensing node")
     snr = st.slider("Receiver SNR (dB)", 5, 35, int(store.sensing_status.get("snr_db", cfg["sensing"]["snr_db"])))
     if st.button("Apply SNR", use_container_width=True):
         store.control(snr_db=snr)
-    st.divider()
-    st.caption("Alert thresholds")
-    a = cfg["alerts"]
-    st.markdown(f"- Bradycardia < **{a['hr_low_bpm']}** BPM\n- Tachycardia > **{a['hr_high_bpm']}** BPM\n"
-                f"- Breathing < **{a['br_low_bpm']}** or > **{a['br_high_bpm']}** /min\n"
-                f"- Apnea ≥ **{cfg['processing']['apnea_window_s']}** s")
-    st.caption("Research prototype - not a certified medical device.")
+        st.toast(f"SNR {snr} dB sent to the sensing node")
 
-st.title("💓 WiFi-Based Contactless Heartbeat Monitor")
-st.caption("ESP32 CSI sensing (simulated) → edge processing → MQTT → live dashboard & alerts")
+    st.divider()
+    st.markdown("##### Alert thresholds")
+    a = cfg["alerts"]
+    st.markdown(f"""<div class="hb-thr">
+      <span>Bradycardia</span><span>&lt; {a['hr_low_bpm']} BPM</span>
+      <span>Tachycardia</span><span>&gt; {a['hr_high_bpm']} BPM</span>
+      <span>Breathing</span><span>{a['br_low_bpm']} – {a['br_high_bpm']} /min</span>
+      <span>Apnea</span><span>≥ {cfg['processing']['apnea_window_s']} s</span></div>""", unsafe_allow_html=True)
+    st.divider()
+    st.caption("⚠️ Research prototype - not a certified medical device.")
+
+st.markdown(f"""<div class="hb-head"><div class="hb-logo">💓</div><div>
+  <h1>WiFi Contactless Heartbeat Monitor</h1>
+  <p>ESP32 CSI sensing (simulated) → edge processing → MQTT → live dashboard &amp; alerts</p></div>
+  <div class="hb-live{' off' if store.error else ''}"><i></i>{'OFFLINE' if store.error else 'LIVE'}</div></div>""",
+            unsafe_allow_html=True)
 
 
 def columns(df: pd.DataFrame, names: list[str]) -> dict:

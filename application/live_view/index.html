@@ -10,71 +10,150 @@
 <head>
 <meta charset="utf-8">
 <style>
-  :root { --text: #31333f; --bg: #fff; --soft: #f0f2f6; --line: rgba(128,132,149,.28); --muted: rgba(128,132,149,1); }
+  :root {
+    --text: #31333f; --bg: #fff; --soft: #f0f2f6; --muted: rgba(128,132,149,1);
+    --card: rgba(128,132,149,.07); --line: rgba(128,132,149,.22);
+    --hr: #e5484d; --br: #3e8ef7; --conf: #30a46c; --warn: #f59e0b; --st: #5f6b7a;
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; color: var(--text); background: transparent; font: 16px/1.5 "Source Sans", "Segoe UI", sans-serif; }
-  h3 { font-size: 1.5rem; line-height: 1.2; margin: 0 0 .75rem; font-weight: 600; }
-  #wait { padding: 16px; border-radius: 8px; background: rgba(28,131,225,.12); }
-  #banner { color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 1.1rem; transition: background-color .5s; }
-  #metrics { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; margin: 20px 0 14px; }
-  .m label { display: block; font-size: .875rem; }
-  .m b { display: block; font-size: 2.1rem; line-height: 1.3; font-weight: 400; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .m small { display: block; height: 1.5rem; line-height: 1.5rem; font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-  #bar { height: 8px; border-radius: 4px; background: var(--soft); overflow: hidden; margin: 4px 0 22px; }
-  #bar i { display: block; height: 100%; width: 100%; background: #1c83e1; transform-origin: left; transform: scaleX(0); }
-  .two { display: grid; grid-template-columns: 3fr 2fr; gap: 24px; }
-  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-  .two > *, .three > * { min-width: 0; }
+  [hidden] { display: none !important; }
+  body { margin: 0; color: var(--text); background: transparent; font: 15px/1.5 "Source Sans", "Segoe UI", sans-serif; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; min-width: 0; }
+  .card-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 10px; }
+  .card-h h3 { font-size: 1rem; line-height: 1.3; margin: 0; font-weight: 600; }
+  .card-h .sub { font-size: .8rem; color: var(--muted); }
+  h2 { font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 26px 0 10px; }
+  #wait { display: flex; align-items: center; gap: 12px; padding: 18px 20px; border-radius: 14px; border: 1px dashed var(--line); background: var(--card); }
+  #wait .spin { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--br); animation: spin 1s linear infinite; flex: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* status banner */
+  #banner { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 18px; border-radius: 14px;
+    border: 1px solid color-mix(in srgb, var(--st) 45%, transparent); background: color-mix(in srgb, var(--st) 14%, transparent);
+    transition: background-color .5s, border-color .5s; }
+  #banner .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--st); flex: none; position: relative; transition: background-color .5s; }
+  #banner .dot::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--st); opacity: 0; animation: ping 1.8s ease-out infinite; }
+  @keyframes ping { 0% { transform: scale(.5); opacity: .8; } 100% { transform: scale(1.4); opacity: 0; } }
+  #bstate { font-weight: 700; letter-spacing: .04em; color: var(--st); filter: saturate(1.2) brightness(1.15); }
+  #bdesc { flex: 1; min-width: 200px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { font-size: .8rem; padding: 2px 10px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  /* metric cards */
+  #metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 14px 0 0; }
+  .m { position: relative; overflow: hidden; }
+  .m::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--c, var(--line)); }
+  .m label { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--muted); font-weight: 600; }
+  .m .val { display: flex; align-items: baseline; gap: 6px; margin: 4px 0 2px; white-space: nowrap; }
+  .m .val b { font-size: 2.4rem; line-height: 1.15; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .m .val span { font-size: .95rem; color: var(--muted); }
+  .m small { display: flex; align-items: center; gap: 8px; min-height: 1.5rem; font-size: .82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .delta { padding: 0 7px; border-radius: 999px; font-weight: 600; font-size: .75rem; }
+  .delta:empty { display: none; }
+  .delta.good { color: var(--conf); background: color-mix(in srgb, var(--conf) 15%, transparent); }
+  .delta.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 15%, transparent); }
+  .delta.bad { color: var(--hr); background: color-mix(in srgb, var(--hr) 15%, transparent); }
+  .heart { width: 16px; height: 16px; fill: var(--hr); transform-origin: center; }
+  .heart.beat { animation: beat 1s ease-in-out infinite; }
+  @keyframes beat { 0%, 55%, 100% { transform: scale(1); } 15% { transform: scale(1.28); } 30% { transform: scale(.95); } 42% { transform: scale(1.12); } }
+  .lung { width: 16px; height: 16px; fill: none; stroke: var(--br); stroke-width: 2; }
+  #bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; flex: 1; }
+  #bar i { display: block; height: 100%; width: 100%; background: var(--conf); transform-origin: left; transform: scaleX(0); border-radius: 3px; }
+
+  /* layout */
+  .two { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; margin-top: 14px; align-items: start; }
+  .side { display: grid; gap: 14px; }
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
   canvas { display: block; width: 100%; }
-  #legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: .8rem; margin: 4px 0 22px 44px; }
-  #legend span::before { content: ""; display: inline-block; width: 20px; margin-right: 6px; vertical-align: middle; border-top: 2px var(--s, solid) var(--c); }
-  #alerts { min-height: 13.5rem; margin-bottom: 1rem; }
-  #alerts p { margin: 0 0 .4rem; }
-  #alerts em, .none { color: var(--muted); font-style: normal; }
-  #alerts p.new { animation: in .5s ease-out; }
+  .legend { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: .78rem; color: var(--muted); }
+  .legend span::before { content: ""; display: inline-block; width: 16px; margin-right: 6px; vertical-align: middle; border-top: 2px var(--s, solid) var(--c); }
+  .legend span.box::before { width: 10px; height: 10px; border: 0; border-radius: 2px; background: var(--c); margin-top: -2px; }
+
+  /* alerts */
+  #alerts { list-style: none; margin: 0; padding: 0; max-height: 15.5rem; overflow-y: auto; }
+  #alerts li { display: grid; grid-template-columns: 4px 1fr auto; gap: 10px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line); }
+  #alerts li:first-child { border-top: 0; padding-top: 2px; }
+  #alerts .sev { align-self: stretch; border-radius: 2px; background: var(--c); }
+  #alerts .t { font-weight: 600; }
+  #alerts .state { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; padding: 0 6px; margin-left: 4px; border-radius: 999px; color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); }
+  #alerts .msg { font-size: .85rem; color: var(--muted); }
+  #alerts time { font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #alerts li.new { animation: in .5s ease-out; }
+  .none { display: flex; align-items: center; gap: 8px; color: var(--muted); padding: 6px 0; }
+  .none::before { content: "✓"; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-size: .75rem; color: var(--conf); background: color-mix(in srgb, var(--conf) 15%, transparent); }
   @keyframes in { from { opacity: 0; transform: translateY(-8px); } }
-  #diag { margin: 0; padding-left: 1.3rem; font-variant-numeric: tabular-nums; }
-  code { font-size: .85em; color: #158237; background: var(--soft); padding: .1em .35em; border-radius: 4px; }
+
+  /* diagnostics */
+  #diag { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; font-variant-numeric: tabular-nums; align-items: center; }
+  #diag dt { font-size: .85rem; color: var(--muted); }
+  #diag dd { margin: 0; min-width: 0; }
+  #diag small { color: var(--muted); }
+  .meter { display: inline-block; width: 70px; height: 5px; border-radius: 3px; background: var(--line); vertical-align: middle; margin-left: 8px; overflow: hidden; }
+  .meter i { display: block; height: 100%; border-radius: 3px; }
+  code { font-size: .78em; color: #158237; background: var(--soft); padding: .1em .4em; border-radius: 4px; white-space: nowrap; }
   .dark code { color: #3dd56d; }
-  @media (max-width: 1000px) { #metrics { grid-template-columns: repeat(3, 1fr); } }
-  @media (max-width: 760px) { .two, .three { grid-template-columns: 1fr; } #metrics { grid-template-columns: repeat(2, 1fr); } }
-  @media (prefers-reduced-motion: reduce) { #alerts p.new { animation: none; } #banner { transition: none; } }
+
+  @media (max-width: 1100px) { #metrics { grid-template-columns: repeat(2, 1fr); } .three { grid-template-columns: 1fr 1fr; } .three > :first-child { grid-column: 1 / -1; } }
+  @media (max-width: 760px) { .two, .three { grid-template-columns: 1fr; } }
+  @media (max-width: 480px) { #metrics { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) {
+    #alerts li.new, .heart.beat, #banner .dot::after, #wait .spin { animation: none; }
+    #banner, #banner .dot { transition: none; }
+  }
 </style>
 </head>
 <body>
-<div id="wait">Waiting for data from the edge gateway… (start everything with <code>python main.py</code>)</div>
+<div id="wait"><span class="spin"></span><span>Waiting for data from the edge gateway… start everything with <code>python main.py</code></span></div>
 <main id="app" hidden>
-  <div id="banner"></div>
+  <div id="banner"><span class="dot"></span><span id="bstate"></span><span id="bdesc"></span><span class="chips" id="bchips"></span></div>
   <div id="metrics">
-    <div class="m"><label>Heart rate (WiFi)</label><b id="hr"></b><small id="dhr"></small></div>
-    <div class="m"><label>Breathing (WiFi)</label><b id="br"></b><small id="dbr"></small></div>
-    <div class="m"><label>Confidence</label><b id="conf"></b></div>
-    <div class="m"><label>Reference HR (oximeter)</label><b id="rhr"></b></div>
-    <div class="m"><label>Reference BR (belt)</label><b id="rbr"></b></div>
-    <div class="m"><label>Latency CSI→cloud</label><b id="lat"></b></div>
-  </div>
-  <div style="font-size:.875rem">Signal-quality / confidence score</div>
-  <div id="bar"><i></i></div>
-  <div class="two">
-    <div>
-      <canvas id="trend" style="height:490px"></canvas>
-      <div id="legend">
-        <span style="--c:#999;--s:dotted">Reference</span><span style="--c:#d62728">WiFi HR</span>
-        <span style="--c:#1f77b4">WiFi BR</span><span style="--c:#2ca02c">Confidence</span>
-        <span style="--c:red;--s:dashed">Alert limits</span>
-      </div>
+    <div class="m card" style="--c:var(--hr)">
+      <label><svg class="heart" id="heart" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3.1 1.7-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg>Heart rate · WiFi</label>
+      <div class="val"><b id="hr">—</b><span>BPM</span></div>
+      <small>Oximeter <span id="rhr">—</span><span class="delta" id="dhr"></span></small>
     </div>
-    <div>
-      <h3>Alerts</h3><div id="alerts"></div>
-      <h3>Pipeline diagnostics</h3><ul id="diag"></ul>
+    <div class="m card" style="--c:var(--br)">
+      <label><svg class="lung" viewBox="0 0 24 24"><path d="M2 12c3-4 5-4 7 0s4 4 6 0 4-4 7 0"/></svg>Breathing · WiFi</label>
+      <div class="val"><b id="br">—</b><span>/min</span></div>
+      <small>Belt <span id="rbr">—</span><span class="delta" id="dbr"></span></small>
+    </div>
+    <div class="m card" id="confcard" style="--c:var(--conf)">
+      <label>Signal confidence</label>
+      <div class="val"><b id="conf">—</b><span id="qual"></span></div>
+      <small><span id="bar"><i></i></span></small>
+    </div>
+    <div class="m card" style="--c:var(--muted)">
+      <label>Latency · CSI → cloud</label>
+      <div class="val"><b id="lat">—</b><span>ms</span></div>
+      <small>Processing <span id="proc">—</span></small>
+    </div>
+  </div>
+  <div class="two">
+    <div class="card">
+      <div class="card-h"><h3>Vital-sign trends</h3>
+        <div class="legend">
+          <span style="--c:#8b93a1;--s:dotted">Reference</span><span style="--c:var(--hr)">WiFi HR</span>
+          <span style="--c:var(--br)">WiFi BR</span><span style="--c:var(--conf)">Confidence</span>
+          <span style="--c:var(--hr);--s:dashed">Alert limits</span>
+        </div>
+      </div>
+      <canvas id="trend" style="height:490px"></canvas>
+    </div>
+    <div class="side">
+      <div class="card"><div class="card-h"><h3>Alerts</h3><span class="sub" id="acount"></span></div><ul id="alerts"></ul></div>
+      <div class="card"><div class="card-h"><h3>Pipeline diagnostics</h3></div><dl id="diag"></dl></div>
     </div>
   </div>
   <section id="dsp" hidden>
-    <h3>Live signal processing (current 20 s window)</h3>
+    <h2>Live signal processing · current 20 s window</h2>
     <div class="three">
-      <canvas id="wave" style="height:380px"></canvas>
-      <canvas id="spec" style="height:380px"></canvas>
-      <canvas id="sub" style="height:380px"></canvas>
+      <div class="card"><div class="card-h"><h3>Waveforms</h3><span class="sub">raw → breathing → heartbeat</span></div><canvas id="wave" style="height:380px"></canvas></div>
+      <div class="card"><div class="card-h"><h3>FFT spectrum</h3>
+        <div class="legend"><span style="--c:var(--br)">breathing</span><span style="--c:var(--hr)">heartbeat</span></div></div>
+        <canvas id="spec" style="height:380px"></canvas></div>
+      <div class="card"><div class="card-h"><h3>Subcarrier amplitude</h3>
+        <div class="legend"><span class="box" style="--c:#9aa5b1">other</span><span class="box" style="--c:var(--hr)">selected</span></div></div>
+        <canvas id="sub" style="height:380px"></canvas></div>
     </div>
   </section>
 </main>
@@ -83,10 +162,10 @@
 const $ = id => document.getElementById(id);
 const post = (type, extra) => window.parent.postMessage({ isStreamlitMessage: true, type, ...extra }, "*");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
-const RED = "#d62728", BLUE = "#1f77b4", GREEN = "#2ca02c", GREY = "#9aa5b1";
+const RED = "#e5484d", BLUE = "#3e8ef7", GREEN = "#30a46c", GREY = "#9aa5b1", REF = "#8b93a1";
 const lerp = (a, b, p) => a + (b - a) * p, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const ok = v => v !== null && v !== undefined;
-const css = { text: "#31333f", grid: "rgba(128,132,149,.22)", raw: "#777" };
+const css = { text: "#31333f", muted: "rgba(128,132,149,1)", grid: "rgba(128,132,149,.18)", raw: "#8b93a1" };
 let font = "Source Sans", D = null;
 
 /* ---- values that glide to their target ------------------------------- */
@@ -162,8 +241,8 @@ function canvas(id) {
   g.lineJoin = "round"; g.lineCap = "round";
   return [g, W, H];
 }
-function label(g, s, x, y, align = "center", size = 12, weight = 400) {
-  g.font = `${weight} ${size}px "${font}", "Segoe UI", sans-serif`; g.textAlign = align; g.fillStyle = css.text; g.fillText(s, x, y);
+function label(g, s, x, y, align = "center", size = 12, weight = 400, color = css.text) {
+  g.font = `${weight} ${size}px "${font}", "Segoe UI", sans-serif`; g.textAlign = align; g.fillStyle = color; g.fillText(s, x, y);
 }
 function ticks(a, b, n) {
   const raw = (b - a) / n, e = 10 ** Math.floor(Math.log10(raw)), s = [1, 2, 5, 10].find(m => m * e >= raw) * e, out = [];
@@ -175,8 +254,8 @@ function axes(g, p, xt, yt, showX = true, fx = v => v) {
   for (const v of yt) { const y = p.Y(v); g.moveTo(p.x, y); g.lineTo(p.x + p.w, y); }
   for (const v of xt) { const x = p.X(v); g.moveTo(x, p.y); g.lineTo(x, p.y + p.h); }
   g.stroke();
-  for (const v of yt) label(g, String(v), p.x - 6, p.Y(v) + 4, "right");
-  if (showX) for (const v of xt) label(g, fx(v), p.X(v), p.y + p.h + 16);
+  for (const v of yt) label(g, String(v), p.x - 6, p.Y(v) + 4, "right", 11, 400, css.muted);
+  if (showX) for (const v of xt) label(g, fx(v), p.X(v), p.y + p.h + 16, "center", 11, 400, css.muted);
 }
 const plot = (x, y, w, h, x0, x1, y0, y1) => ({ x, y, w, h, X: v => x + (v - x0) / (x1 - x0) * w, Y: v => y + h - (v - y0) / (y1 - y0) * h });
 function clip(g, p, fn) { g.save(); g.beginPath(); g.rect(p.x, p.y - 3, p.w + 4, p.h + 6); g.clip(); fn(); g.restore(); }
@@ -228,14 +307,14 @@ function drawTrend(now, k) {
     const yr = n === 0 ? range("hrY", ...bounds([[v.ts, v.hr], [r.ts, r.hr]], D.limits), k)
       : n === 1 ? range("brY", ...bounds([[v.ts, v.br], [r.ts, r.br]], [12, 18]), k) : [0, 1.05];
     const p = plot(L, y, w, h, x0, end, ...yr);
-    label(g, name, L + w / 2, y - 9, "center", 14);
+    label(g, name, L, y - 10, "left", 13, 600);
     axes(g, p, xt, n === 2 ? [0, .5, 1] : ticks(...yr, n ? 4 : 5), n === 2);
     clip(g, p, () => {
       g.globalAlpha = .14;
       for (const s of spans) { const a = Math.max(s.a, x0), b = Math.min(s.b, end); if (b > a) { g.fillStyle = D.styles[s.s][0]; g.fillRect(p.X(a), p.y, p.X(b) - p.X(a), p.h); } }
       g.globalAlpha = 1;
       if (n === 2) {
-        g.fillStyle = "rgba(44,160,44,.35)";
+        g.fillStyle = "rgba(48,164,108,.22)";
         g.beginPath();                              // one shape per unbroken stretch, so no seams show
         for (let i = 0, open = false; i + 1 < v.ts.length && v.ts[i] < end; i++) {
           if (!ok(v.confidence[i]) || !ok(v.confidence[i + 1])) { open = false; continue; }
@@ -248,13 +327,13 @@ function drawTrend(now, k) {
         series(g, p, v.ts, v.confidence, end); stroke(g, GREEN);
         return;
       }
-      if (n === 0) for (const q of D.limits) { g.beginPath(); g.moveTo(p.x, p.Y(q)); g.lineTo(p.x + p.w, p.Y(q)); stroke(g, "red", 1, [8, 6]); }
-      series(g, p, r.ts, n ? r.br : r.hr, end); stroke(g, "#999", 2, [2, 4]);
+      if (n === 0) for (const q of D.limits) { g.beginPath(); g.moveTo(p.x, p.Y(q)); g.lineTo(p.x + p.w, p.Y(q)); stroke(g, "rgba(229,72,77,.7)", 1, [6, 5]); }
+      series(g, p, r.ts, n ? r.br : r.hr, end); stroke(g, REF, 2, [2, 4]);
       const last = series(g, p, v.ts, n ? v.br : v.hr, end); stroke(g, n ? BLUE : RED);
       if (n === 0) for (let i = 0; i < v.ts.length; i++) if (ok(v.hr[i]) && v.ts[i] <= end && v.ts[i] >= x0) {
         g.fillStyle = confColor(v.confidence[i]); g.beginPath(); g.arc(p.X(v.ts[i]), p.Y(v.hr[i]), 2.6, 0, 7); g.fill();
       }
-      if (last !== null && ok(n ? D.last.br : D.last.hr)) { g.fillStyle = n ? BLUE : RED; g.beginPath(); g.arc(p.X(end), p.Y(last), 4, 0, 7); g.fill(); }
+      if (last !== null && ok(n ? D.last.br : D.last.hr)) { g.fillStyle = n ? BLUE : RED; g.beginPath(); g.arc(p.X(end), p.Y(last), 4.5, 0, 7); g.fill(); g.globalAlpha = .25; g.beginPath(); g.arc(p.X(end), p.Y(last), 9, 0, 7); g.fill(); g.globalAlpha = 1; }
     });
   });
   const m = mouse.trend;
@@ -274,7 +353,7 @@ function drawWaves(now, k) {
     const q = waves[name], y = 26 + n * 114, h = 82; if (!q) return;
     const pr = waveProgress(q, now), end = waveEnd(q, pr), len = (q.cur.length - 1) / q.fs, N = Math.min(400, Math.max(2, Math.floor(w)));
     const lo = Math.min(...q.cur), hi = Math.max(...q.cur), p = plot(L, y, w, h, 0, len, ...range(name + "Y", lo, hi, k));
-    label(g, title, L + w / 2, y - 9, "center", 14);
+    label(g, title, L, y - 10, "left", 12, 600, css.muted);
     axes(g, p, ticks(0, len, 4), ticks(lo, hi, 3), n === 2);
     clip(g, p, () => {
       g.beginPath();
@@ -282,20 +361,17 @@ function drawWaves(now, k) {
       stroke(g, color, 1.8);
     });
   });
-  label(g, "seconds", L + w / 2, 372);
+  label(g, "seconds", L + w / 2, 372, "center", 11, 400, css.muted);
 }
 function drawSpectrum(k) {
-  const [g, W, H] = canvas("spec"), x = D.prev.freqs, L = 40, w = W - L - 10, p = plot(L, 48, w, H - 100, x[0] * 60, x[x.length - 1] * 60, 0, 1.08);
-  label(g, "FFT spectrum (per minute)", L, 17, "left", 15, 600);
+  const [g, W, H] = canvas("spec"), x = D.prev.freqs, L = 40, w = W - L - 10, p = plot(L, 10, w, H - 50, x[0] * 60, x[x.length - 1] * 60, 0, 1.08);
   axes(g, p, ticks(x[0] * 60, x[x.length - 1] * 60, 5), [0, .2, .4, .6, .8, 1]);
   const sb = morphTo("sb", D.prev.spec_br, k), sh = morphTo("sh", D.prev.spec_hr, k);
   clip(g, p, () => {
     for (const [a, c] of [[sb, BLUE], [sh, RED]]) { g.beginPath(); a.forEach((v, i) => i ? g.lineTo(p.X(x[i] * 60), p.Y(v)) : g.moveTo(p.X(x[i] * 60), p.Y(v))); stroke(g, c); }
     for (const [key, v, c] of [["specHr", D.last.hr, RED], ["specBr", D.last.br || null, BLUE]]) { const m = toward(key, v, k); if (ok(m)) { g.beginPath(); g.moveTo(p.X(m), p.y); g.lineTo(p.X(m), p.y + p.h); stroke(g, c, 1.5, [2, 4]); } }
   });
-  label(g, "breathing", W - 96, 36, "right"); label(g, "heartbeat", W - 12, 36, "right");
-  g.fillStyle = BLUE; g.fillRect(W - 168, 31, 14, 2); g.fillStyle = RED; g.fillRect(W - 84, 31, 14, 2);
-  label(g, "cycles / min", L + w / 2, H - 10);
+  label(g, "cycles / min", L + w / 2, H - 6, "center", 11, 400, css.muted);
   const m = mouse.spec;
   if (m && m[0] >= L && m[0] <= L + w) {
     const i = Math.round((m[0] - L) / w * (x.length - 1));
@@ -306,11 +382,10 @@ function drawSub(k) {
   const [g, W, H] = canvas("sub"), n = D.prev.amp_mean.length, half = n / 2, L = 40, w = W - L - 10, a = morphTo("amp", D.prev.amp_mean, k);
   const sel = new Set(D.prev.selected || []), idx = i => i < half ? i - half : i - half + 1, name = i => "A" + (idx(i) > 0 ? "+" : "") + idx(i);
   const on = morphTo("sel", a.map((_, i) => sel.has(name(i)) ? 1 : 0), k), top = toward("ampY", Math.max(...D.prev.amp_mean) * 1.08, k);
-  const p = plot(L, 48, w, H - 100, -half - .7, half + .7, 0, top), bw = w / (n + 2) * .8;
-  label(g, "CSI amplitude per subcarrier (red = selected)", L, 17, "left", 15, 600);
+  const p = plot(L, 10, w, H - 50, -half - .7, half + .7, 0, top), bw = w / (n + 2) * .8;
   axes(g, p, [-20, -10, 0, 10, 20], ticks(0, top, 4));
-  a.forEach((v, i) => { const X = p.X(idx(i)) - bw / 2, Y = p.Y(v); g.globalAlpha = 1; g.fillStyle = GREY; g.fillRect(X, Y, bw, p.y + p.h - Y); g.globalAlpha = on[i]; g.fillStyle = RED; g.fillRect(X, Y, bw, p.y + p.h - Y); });
-  g.globalAlpha = 1; label(g, "subcarrier index", L + w / 2, H - 10);
+  a.forEach((v, i) => { const X = p.X(idx(i)) - bw / 2, Y = p.Y(v); g.globalAlpha = .55; g.fillStyle = GREY; g.fillRect(X, Y, bw, p.y + p.h - Y); g.globalAlpha = on[i]; g.fillStyle = RED; g.fillRect(X, Y, bw, p.y + p.h - Y); });
+  g.globalAlpha = 1; label(g, "subcarrier index", L + w / 2, H - 6, "center", 11, 400, css.muted);
   const m = mouse.sub;
   if (m && m[0] >= L && m[0] <= L + w) { let i = 0; a.forEach((_, j) => { if (Math.abs(p.X(idx(j)) - m[0]) < Math.abs(p.X(idx(i)) - m[0])) i = j; }); tip(g, W, m[0], m[1], [`Subcarrier ${idx(i)}`, `Amplitude ${a[i].toFixed(2)}`]); }
 }
@@ -322,18 +397,25 @@ function frame(now) {
   if (!D) return;
   const k = still.matches ? 1 : 1 - Math.exp(-Math.min(now - before, 200) / 260); before = now;
   const L = D.last, R = D.lref, num = (id, v, u, d) => { const x = toward(id, v, k); setText($(id), ok(x) ? x.toFixed(d) + u : "—"); return x; };
-  const hr = num("hr", L.hr, " BPM", 1), br = num("br", L.br, " /min", 1), rh = num("rhr", R.hr, " BPM", 0), rb = num("rbr", R.br, " /min", 1);
-  const diff = (id, a, b) => setText($(id), ok(a) && ok(b) ? `${a - b < 0 ? "−" : "+"}${Math.abs(a - b).toFixed(1)} vs ref` : "");
-  diff("dhr", hr, rh); diff("dbr", br, rb);
-  $("bar").firstElementChild.style.transform = `scaleX(${clamp(num("conf", L.confidence, "", 2) || 0, 0, 1)})`;
-  num("lat", L.latency_ms, " ms", 0);
+  const hr = num("hr", L.hr, "", 1), br = num("br", L.br, "", 1), rh = num("rhr", R.hr, " BPM", 0), rb = num("rbr", R.br, " /min", 1);
+  const diff = (id, a, b, good, warn) => {
+    const el = $(id), d = ok(a) && ok(b) ? a - b : null;
+    setText(el, d === null ? "" : `${d < 0 ? "−" : "+"}${Math.abs(d).toFixed(1)}`);
+    if (d !== null) el.className = "delta " + (Math.abs(d) <= good ? "good" : Math.abs(d) <= warn ? "warn" : "bad");
+  };
+  diff("dhr", hr, rh, 3, 8); diff("dbr", br, rb, 1.5, 3);
+  const c = num("conf", L.confidence, "", 2), cc = clamp(c || 0, 0, 1), ccol = confColor(cc);
+  $("bar").firstElementChild.style.transform = `scaleX(${cc})`;
+  $("bar").firstElementChild.style.background = ccol; $("confcard").style.setProperty("--c", ccol);
+  setText($("qual"), !ok(c) ? "" : cc >= .8 ? "excellent" : cc >= .6 ? "good" : cc >= .4 ? "fair" : "poor");
+  num("lat", L.latency_ms, "", 0); num("proc", L.proc_ms, " ms", 0);
   drawTrend(now, k);
   if (D.prev) { drawWaves(now, k); drawSpectrum(k); drawSub(k); }
 }
 requestAnimationFrame(frame);
 
 /* ---- data from Python -------------------------------------------------- */
-const ICON = { critical: "🔴", warning: "🟠", info: "🔵", ok: "🟢" };
+const SEV = { critical: "#e5484d", warning: "#f59e0b", info: "#3e8ef7", ok: "#30a46c" };
 function sinceRestart(s) {                          // time going backwards = the sensing node was restarted
   let a = 0; for (let i = 1; i < s.ts.length; i++) if (s.ts[i] < s.ts[i - 1]) a = i;
   return a ? Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v.slice(a)])) : s;
@@ -346,17 +428,28 @@ function update(d) {
   d.vit = sinceRestart(d.vit); d.ref = sinceRestart(d.ref);
   const s = d.styles[L.status] || ["#5f6b7a", L.status];
   const extra = L.status === "WARMUP" ? ` (${L.warmup_pct || 0}%)` : L.status === "APNEA" ? ` - ${(L.apnea_s || 0).toFixed(0)} s` : "";
-  $("banner").style.backgroundColor = s[0];
-  setHTML($("banner"), `<b>${esc(L.status)}</b> &nbsp;·&nbsp; ${esc(s[1] + extra)} &nbsp;·&nbsp; scenario: <i>${esc(d.scenario)}</i> &nbsp;·&nbsp; t = ${L.ts.toFixed(0)} s`);
+  $("banner").style.setProperty("--st", s[0]);
+  setText($("bstate"), L.status.replace("_", " "));
+  setText($("bdesc"), s[1] + extra);
+  setHTML($("bchips"), `<span class="chip">scenario · ${esc(d.scenario)}</span><span class="chip">t = ${L.ts.toFixed(0)} s</span>`);
+  const heart = $("heart"), beating = ok(L.hr) && L.hr > 20 && !still.matches;
+  heart.classList.toggle("beat", beating);
+  if (beating) { const dur = (60 / L.hr).toFixed(2) + "s"; if (heart.style.animationDuration !== dur) heart.style.animationDuration = dur; }
 
   const id = a => [a.ts, a.type, a.state].join(), seen = alertsSeen || new Set(d.alerts.map(id));
-  if (setHTML($("alerts"), d.alerts.length ? d.alerts.map(a => `<p>${ICON[a.severity] || "•"} <b>${esc(a.type)}</b> ${esc(a.state.toLowerCase())} · ${esc(a.message)} <em>(t=${a.ts.toFixed(0)}s)</em></p>`).join("") : `<p class="none">No alerts so far.</p>`))
-    d.alerts.forEach((a, i) => { if (!seen.has(id(a))) $("alerts").children[i].className = "new"; });
+  if (setHTML($("alerts"), d.alerts.length ? d.alerts.map(a => `<li style="--c:${SEV[a.severity] || "var(--muted)"}"><span class="sev"></span>`
+      + `<div><span class="t">${esc(a.type)}</span><span class="state">${esc(a.state.toLowerCase())}</span><div class="msg">${esc(a.message)}</div></div>`
+      + `<time>t = ${a.ts.toFixed(0)} s</time></li>`).join("") : `<li class="none">No alerts so far</li>`))
+    d.alerts.forEach((a, i) => { if (!seen.has(id(a))) $("alerts").children[i].classList.add("new"); });
   alertsSeen = new Set(d.alerts.map(id));
-  const f = (v, n, u = "") => ok(v) ? v.toFixed(n) + u : "—", list = a => `<code>${esc((a || []).join(", "))}</code>`;
-  setHTML($("diag"), `<li>Motion index: <b>${f(L.motion_index, 2)}</b> (gate at ${d.gate})</li><li>Breathing SNR (last 10 s): <b>${f(L.breathing_snr, 0)}</b></li>`
-    + `<li>Selected subcarriers (BR): ${list(L.selected_br)}</li><li>Selected subcarriers (HR): ${list(L.selected_hr)}</li>`
-    + `<li>Hampel outliers removed: <b>${(100 * (L.outlier_rate || 0)).toFixed(2)}%</b></li><li>Processing time: <b>${f(L.proc_ms, 0, " ms")}</b> per window</li>`);
+  setText($("acount"), d.alerts.length ? `${d.alerts.length} recent` : "");
+  const f = (v, n, u = "") => ok(v) ? v.toFixed(n) + u : "—", list = a => (a || []).length ? a.map(x => `<code>${esc(x)}</code>`).join(" ") : "—";
+  const mi = L.motion_index, mf = ok(mi) ? clamp(mi / d.gate, 0, 1) : 0, mcol = mf >= 1 ? RED : mf > .7 ? "var(--warn)" : GREEN;
+  setHTML($("diag"), `<dt>Motion index</dt><dd><b>${f(mi, 2)}</b> <small>/ gate ${d.gate}</small><span class="meter"><i style="width:${(mf * 100).toFixed(0)}%;background:${mcol}"></i></span></dd>`
+    + `<dt>Breathing SNR</dt><dd><b>${f(L.breathing_snr, 0)}</b> <small>last 10 s</small></dd>`
+    + `<dt>Subcarriers · BR</dt><dd class="chips">${list(L.selected_br)}</dd><dt>Subcarriers · HR</dt><dd class="chips">${list(L.selected_hr)}</dd>`
+    + `<dt>Outliers removed</dt><dd><b>${(100 * (L.outlier_rate || 0)).toFixed(2)}%</b> <small>Hampel</small></dd>`
+    + `<dt>Processing</dt><dd><b>${f(L.proc_ms, 0, " ms")}</b> <small>per window</small></dd>`);
 
   $("dsp").hidden = !d.prev;
   moveHead(L.ts, now);
@@ -369,7 +462,9 @@ function update(d) {
 function theme(t) {
   if (!t) return;
   const root = document.documentElement.style;
-  css.text = t.textColor; root.setProperty("--text", t.textColor); root.setProperty("--bg", t.backgroundColor); root.setProperty("--soft", t.secondaryBackgroundColor);
+  css.text = t.textColor; const hx = /^#([0-9a-f]{6})$/i.exec(t.textColor || ""), n = hx ? parseInt(hx[1], 16) : 0;
+  css.muted = hx ? `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},.6)` : "rgba(128,132,149,1)";
+  root.setProperty("--muted", css.muted); root.setProperty("--text", t.textColor); root.setProperty("--bg", t.backgroundColor); root.setProperty("--soft", t.secondaryBackgroundColor);
   document.body.classList.toggle("dark", t.base === "dark");
 }
 let fontAsked = false;

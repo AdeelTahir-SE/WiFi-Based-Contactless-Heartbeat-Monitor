@@ -74,6 +74,12 @@ def run(cfg: dict, scenario: str, speed: float = 1.0, seed: int | None = None, d
             node.publish(topics.csi, payload)
             reading = ref.read(chunk.truth)
             reading.update(ts=float(chunk.t[-1]), wall=t_sent, scenario=state["scenario"])
+            # true chest motion of each person (mm, 20 Hz) so the dashboard can animate the room
+            step = max(1, int(round(sim.fs / 20)))
+            reading["chest_fs"] = sim.fs / step
+            reading["chest_mm"] = [round(float(v) * 1000, 3) for v in chunk.truth["chest1"][::step]]
+            if reading["multi_person"]:
+                reading["chest2_mm"] = [round(float(v) * 1000, 3) for v in chunk.truth["chest2"][::step]]
             node.publish_json(topics.reference, reading)
             seq += 1
             if seq % 10 == 0:

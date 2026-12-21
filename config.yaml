@@ -87,5 +87,6 @@ alerts:
     to: ""
 
 dashboard:
-  port: 8501
+  port: 8501                   # legacy Streamlit dashboard (python main.py --streamlit)
+  web_port: 8600               # React dashboard (application/web_bridge.py + frontend/)
   history_s: 300
